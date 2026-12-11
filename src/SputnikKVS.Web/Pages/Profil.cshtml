@@ -15,4 +15,11 @@
     </div>
     <button class="btn btn-primary">Shrani</button>
 </form>
-<p class="form-text">Ime in e-pošta se ob prijavi prepišeta iz AD.</p>
+@if (SputnikKVS.Web.Auth.PrijavaPiskotek.JeZunanji(User))
+{
+    <p class="form-text">Zunanji uporabnik (Admin KVS). Ime in e-pošta se ob prijavi prepišeta iz Admin KVS. <a href="~/geslo">Spremeni geslo</a></p>
+}
+else
+{
+    <p class="form-text">Ime in e-pošta se ob prijavi prepišeta iz AD.</p>
+}

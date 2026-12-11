@@ -1,0 +1,26 @@
+@page "/pozabljeno-geslo"
+@model PozabljenoGesloModel
+@{ ViewData["Title"] = "Pozabljeno geslo"; ViewData["BrezMenija"] = true; }
+<div class="prijava">
+    <img src="ikona.svg" alt="" width="72" height="72" class="mb-3" />
+    <h1 class="h3">Pozabljeno geslo</h1>
+    <p class="text-muted">Za zunanje uporabnike. Geslo računa v domeni KVS spremenite v Windows.</p>
+    @if (!Model.EpostaNastavljena)
+    {
+        <p>Ponastavitev gesla po e-pošti ni nastavljena. Obrnite se na skrbnika.</p>
+    }
+    else if (Model.Poslano)
+    {
+        <p class="text-success fw-semibold">Če račun s tem naslovom obstaja, smo nanj poslali povezavo za novo geslo.</p>
+    }
+    else
+    {
+        <form method="post">
+            <label asp-for="Eposta" class="form-label">E-pošta</label>
+            <input asp-for="Eposta" class="form-control" autocomplete="email" spellcheck="false" autocapitalize="off" autofocus />
+            <span asp-validation-for="Eposta" class="text-danger small"></span>
+            <button class="btn btn-primary w-100 mt-3">Pošlji povezavo</button>
+        </form>
+    }
+    <p class="small mt-3 mb-0"><a href="~/prijava">Nazaj na prijavo</a></p>
+</div>

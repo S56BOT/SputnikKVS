@@ -1,6 +1,6 @@
 ﻿# Sputnik KVS: način prijave na IIS (računalnik lora).
 #   Windows = samodejna prijava z Windows računom (Kerberos/NTLM), brez okna
-#   Obrazec = prijavno okno z uporabniškim imenom in geslom domene (AD)
+#   Obrazec = prijavno okno: ime in geslo domene (AD) ali zunanji uporabnik iz Admin KVS (nastavi-adminkvs.ps1)
 # Zaženite v PowerShell kot skrbnik:
 #   powershell -ExecutionPolicy Bypass -File C:\Projekti\SputnikKVS\nastavi-prijavo.ps1 -Nacin Windows
 param(
@@ -27,9 +27,9 @@ foreach ($pot in "$izvor\appsettings.Production.json", "$cilj\appsettings.Produc
     Write-Host "Prijava:Nacin = $Nacin v $pot"
 }
 
-# 2) IIS: anonimni dostop vedno vklopljen (/zdravje, /prijava), pri Windows prijavi še Windows Authentication.
-#    Kdo mora biti prijavljen, odloča aplikacija.
-$win = $Nacin -ne 'Obrazec'
+# 2) IIS: Anonymous (/zdravje, /prijava, zunanji uporabniki) in Windows Authentication (pri Obrazec za povezavo
+#    »Samodejna prijava (računalnik v domeni)« = /prijava/windows). Kdo mora biti prijavljen, odloča aplikacija.
+$win = $true
 Import-Module WebAdministration
 $f = 'system.webServer/security/authentication'
 Set-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Location $Stran -Filter "$f/anonymousAuthentication" -Name enabled -Value $true

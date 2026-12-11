@@ -1,0 +1,27 @@
+@page "/geslo"
+@model GesloModel
+@{ ViewData["Title"] = "Sprememba gesla"; }
+<h1 class="h4">Sprememba gesla</h1>
+@if (!Model.Zunanji)
+{
+    <p>Prijavljeni ste z računom domene KVS. Geslo spremenite v Windows (Ctrl+Alt+Del → Spremeni geslo).</p>
+}
+else
+{
+    @if (Model.Obvezno) { <p class="text-warning-emphasis fw-semibold">Pred nadaljevanjem nastavite novo geslo (prejeli ste začasno geslo).</p> }
+    @if (Model.Napaka is not null) { <p class="text-danger fw-semibold">@Model.Napaka</p> }
+    <form method="post" style="max-width: 420px">
+        <input type="hidden" asp-for="ReturnUrl" />
+        <label asp-for="Trenutno" class="form-label">Trenutno geslo</label>
+        <input asp-for="Trenutno" type="password" class="form-control" autocomplete="current-password" />
+        <span asp-validation-for="Trenutno" class="text-danger small"></span>
+        <label asp-for="Novo" class="form-label mt-3">Novo geslo</label>
+        <input asp-for="Novo" type="password" class="form-control" autocomplete="new-password" />
+        <span asp-validation-for="Novo" class="text-danger small"></span>
+        <div class="form-text">Vsaj 12 znakov, 3 od 4: velika črka, mala črka, številka, posebni znak.</div>
+        <label asp-for="Ponovi" class="form-label mt-3">Ponovite novo geslo</label>
+        <input asp-for="Ponovi" type="password" class="form-control" autocomplete="new-password" />
+        <span asp-validation-for="Ponovi" class="text-danger small"></span>
+        <button class="btn btn-primary mt-3">Spremeni geslo</button>
+    </form>
+}

@@ -38,7 +38,7 @@
                             }
                         </ul>
                         <div class="d-flex align-items-center gap-3">
-                            <a class="navbar-text small text-white text-decoration-none" href="~/skupine" title="Moje skupine in vloge">@User.Identity?.Name · @VlogeIzAd.NazivVloge(User)</a>
+                            <a class="navbar-text small text-white text-decoration-none" href="~/skupine" title="Moje skupine in vloge">@(User.FindFirst(PrijavaPiskotek.TipPolnoIme)?.Value ?? User.Identity?.Name) · @VlogeIzAd.NazivVloge(User)</a>
                             @if (Prijava.Obrazec)
                             {
                                 <a class="btn btn-sm btn-outline-light" href="~/odjava">Odjava</a>

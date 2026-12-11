@@ -38,7 +38,10 @@ PravnoObvestilo.Nastavi(cfg);
 builder.Services.AddSingleton(prijava);
 if (prijava.Obrazec)
 {
-    builder.Services.AddAuthentication(PrijavaNastavitve.Shema).AddCookie(PrijavaNastavitve.Shema, o =>
+    var avt = builder.Services.AddAuthentication(PrijavaNastavitve.Shema);
+    // Samodejna prijava (računalnik v domeni): /prijava/windows izzove Negotiate, nato isti piškotek.
+    if (prijava.SamodejnaWindows) avt.AddNegotiate();
+    avt.AddCookie(PrijavaNastavitve.Shema, o =>
     {
         o.Cookie.Name = "SputnikKVS.Prijava";
         o.Cookie.HttpOnly = true;
@@ -63,6 +66,11 @@ var kljuci = builder.Services.AddDataProtection().SetApplicationName("SputnikKVS
     .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(builder.Environment.ContentRootPath, "kljuci")));
 if (OperatingSystem.IsWindows()) kljuci.ProtectKeysWithDpapi(protectToLocalMachine: true);
 
+// Zunanji uporabniki (brez računa v domeni) prek Admin KVS, kot v Tržnici: samo pri načinu Obrazec.
+builder.Services.AddAdminKvs(cfg);
+builder.Services.AddSingleton(cfg.GetSection("Smtp").Get<SmtpNastavitve>() ?? new SmtpNastavitve());
+builder.Services.AddSingleton<Eposta>();
+
 builder.Services.AddTransient<IClaimsTransformation, VlogeIzAd>();
 builder.Services.AddAuthorizationBuilder()
     .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
@@ -75,6 +83,10 @@ builder.Services.AddRazorPages(o =>
     o.Conventions.AuthorizeFolder("/Admin", Politike.Skrbnistvo);
     o.Conventions.AllowAnonymousToPage("/Prijava");
     o.Conventions.AllowAnonymousToPage("/Error");
+    o.Conventions.AllowAnonymousToPage("/Registracija");
+    o.Conventions.AllowAnonymousToPage("/PozabljenoGeslo");
+    o.Conventions.AllowAnonymousToPage("/PonastaviGeslo");
+    o.Conventions.AuthorizePage("/Geslo");
     // Prijavljen, a morda brez vloge:
     o.Conventions.AuthorizePage("/NiDostopa");
     o.Conventions.AuthorizePage("/Skupine");
@@ -89,6 +101,9 @@ builder.Services.AddSingleton<SinhronizacijaUporabnikov>();
 builder.Services.Configure<WebEncoderOptions>(o => o.TextEncoderSettings = new TextEncoderSettings(UnicodeRanges.All));
 
 var app = builder.Build();
+
+if (app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<AdminKvsSettings>>().Value.Enabled && !prijava.Obrazec)
+    app.Logger.LogWarning("AdminKvs je nastavljen, Prijava:Nacin pa ni Obrazec: zunanji uporabniki se ne morejo prijaviti.");
 
 using (var scope = app.Services.CreateScope())
 {
@@ -138,13 +153,24 @@ app.Use(async (http, next) =>
             .ZagotoviAsync(http, db, http.RequestServices.GetRequiredService<Dnevnik>());
 
         var pot = http.Request.Path.Value ?? "";
+        var staticno = pot.StartsWith("/lib/", StringComparison.OrdinalIgnoreCase)
+                       || pot.StartsWith("/css/", StringComparison.OrdinalIgnoreCase)
+                       || pot.StartsWith("/js/", StringComparison.OrdinalIgnoreCase)
+                       || pot.EndsWith(".svg") || pot.EndsWith(".webp") || pot.EndsWith(".ico");
+        // Začasno geslo iz Admin KVS: najprej menjava gesla.
+        if (http.User.HasClaim(c => c.Type == PrijavaPiskotek.TipMenjavaGesla) && !staticno
+            && !pot.StartsWith("/geslo", StringComparison.OrdinalIgnoreCase)
+            && !pot.StartsWith("/odjava", StringComparison.OrdinalIgnoreCase)
+            && !pot.StartsWith("/zdravje", StringComparison.OrdinalIgnoreCase))
+        {
+            http.Response.Redirect($"{http.Request.PathBase}/geslo?ReturnUrl={Uri.EscapeDataString(pot + http.Request.QueryString)}");
+            return;
+        }
         var izjema = pot.StartsWith("/pravno", StringComparison.OrdinalIgnoreCase)
                      || pot.StartsWith("/odjava", StringComparison.OrdinalIgnoreCase)
                      || pot.StartsWith("/zdravje", StringComparison.OrdinalIgnoreCase)
-                     || pot.StartsWith("/lib/", StringComparison.OrdinalIgnoreCase)
-                     || pot.StartsWith("/css/", StringComparison.OrdinalIgnoreCase)
-                     || pot.StartsWith("/js/", StringComparison.OrdinalIgnoreCase)
-                     || pot.EndsWith(".svg") || pot.EndsWith(".webp") || pot.EndsWith(".ico");
+                     || pot.StartsWith("/geslo", StringComparison.OrdinalIgnoreCase)
+                     || staticno;
         if (!izjema && HttpMethods.IsGet(http.Request.Method))
         {
             var id = TrenutniUporabnik.Id(http.User);
@@ -164,6 +190,25 @@ app.UseAuthorization();
 app.MapStaticAssets().AllowAnonymous();
 app.MapRazorPages().WithStaticAssets();
 app.MapGet("/zdravje", () => "OK").AllowAnonymous();
+if (prijava.SamodejnaWindows)
+{
+    // Kerberos/NTLM (IIS Windows Authentication), nato piškotek z vlogami iz AD skupin kot pri vpisu gesla.
+    app.MapGet("/prijava/windows", async (HttpContext http, IConfiguration config, Dnevnik dnevnik, AppDbContext db, string? returnUrl) =>
+    {
+        var r = await http.AuthenticateAsync(NegotiateDefaults.AuthenticationScheme);
+        if (!r.Succeeded || r.Principal?.Identity?.IsAuthenticated != true)
+            return Results.Challenge(null, [NegotiateDefaults.AuthenticationScheme]);
+        var p = r.Principal;
+        var ime = p.Identity!.Name!;
+        var vloge = VlogeIzAd.VlogeZa(config, ime, s => VlogeIzAd.JeVSkupini(p, s));
+        await PrijavaPiskotek.PrijaviAsync(http, ime, vloge, VlogeIzAd.Skupine(p));
+        dnevnik.Zapisi(ime.ToLowerInvariant(), "Prijava", "Uporabnik", ime.ToLowerInvariant(), null,
+            $"samodejna prijava Windows ({http.Connection.RemoteIpAddress}), vloga {(vloge.Count > 0 ? Vloge.Hierarhija[vloge.Count - 1].Naziv : "brez")}");
+        await db.SaveChangesAsync();
+        return Results.LocalRedirect(PrijavaPiskotek.JeLokalno(returnUrl) ? returnUrl! : $"{http.Request.PathBase}/");
+    }).AllowAnonymous();
+}
+
 app.MapGet("/odjava", async (HttpContext http, Dnevnik dnevnik, AppDbContext db) =>
 {
     if (http.User.Identity?.IsAuthenticated == true)

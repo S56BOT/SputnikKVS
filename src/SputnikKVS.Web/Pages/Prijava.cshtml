@@ -11,16 +11,31 @@
         <img class="prijava-oslicek" src="ni-dostopa.webp" alt="Osliček KVS" width="180" height="180" />
     }
     <h1 class="h3">Prijava</h1>
-    <p class="text-muted">Ime in geslo kot pri prijavi v Windows</p>
-    @if (Model.Odjavljen) { <p class="text-success">Odjavljeni ste.</p> }
+    <p class="text-muted">Sputnik KVS</p>
+    @if (Model.Info is not null) { <p class="text-success">@Model.Info</p> }
     @if (Model.Napaka is not null) { <p class="text-danger fw-semibold">@Model.Napaka</p> }
     <form method="post" autocomplete="on">
         <input type="hidden" asp-for="ReturnUrl" />
-        <label for="Uporabnik" class="form-label">Uporabniško ime</label>
-        <input asp-for="Uporabnik" class="form-control mb-3" autocomplete="username" placeholder="ime ali KVS\ime" spellcheck="false" autocapitalize="off" autofocus />
+        <label for="Uporabnik" class="form-label">@(Model.Zunanji ? "Uporabniško ime ali e-pošta" : "Uporabniško ime")</label>
+        <input asp-for="Uporabnik" class="form-control mb-3" autocomplete="username" placeholder="@(Model.Zunanji ? "ime, KVS\\ime ali e-pošta" : "ime ali KVS\\ime")" spellcheck="false" autocapitalize="off" autofocus />
         <label for="Geslo" class="form-label">Geslo</label>
         <input asp-for="Geslo" type="password" class="form-control mb-3" autocomplete="current-password" />
         <button class="btn btn-primary w-100">Prijava</button>
     </form>
+    @if (Model.Zunanji)
+    {
+        <p class="small text-muted mt-3 mb-1">Zaposleni: ime in geslo kot pri prijavi v Windows.<br />Zunanji uporabniki: e-pošta in geslo.</p>
+    }
+    <p class="small mt-2 mb-0">
+        @if (Model.Zunanji)
+        {
+            <a href="~/registracija">Registracija</a><span class="mx-1">·</span><a href="~/pozabljeno-geslo">Pozabljeno geslo</a>
+        }
+        @if (Model.Windows)
+        {
+            @if (Model.Zunanji) { <span class="mx-1">·</span> }
+            <a href="~/prijava/windows?ReturnUrl=@Uri.EscapeDataString(Model.ReturnUrl ?? "")" title="Samo za računalnike v domeni KVS: prijava brez gesla">Samodejna prijava (računalnik v domeni)</a>
+        }
+    </p>
     @if (!Request.IsHttps) { <p class="text-warning-emphasis small mt-3">Povezava ni šifrirana (http).</p> }
 </div>
