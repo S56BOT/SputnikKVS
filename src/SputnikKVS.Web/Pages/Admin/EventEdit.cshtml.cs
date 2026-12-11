@@ -8,7 +8,7 @@ using SputnikKVS.Web.Services;
 
 namespace SputnikKVS.Web.Pages.Admin;
 
-public class EventEditModel(AppDbContext db, TransportService transport) : PageModel
+public class EventEditModel(AppDbContext db, TransportService transport, Dnevnik dnevnik) : PageModel
 {
     public class Input
     {
@@ -68,6 +68,7 @@ public class EventEditModel(AppDbContext db, TransportService transport) : PageM
         {
             e = await db.Events.FindAsync(id) ?? throw new InvalidOperationException();
         }
+        var staro = id is null ? null : Opis(e);
         e.Name = Form.Name.Trim();
         e.Description = Form.Description;
         e.LocationId = Form.LocationId!.Value;
@@ -75,6 +76,9 @@ public class EventEditModel(AppDbContext db, TransportService transport) : PageM
         e.EndTime = Form.EndTime!.Value;
         e.RegistrationDeadline = Form.RegistrationDeadline;
         e.TimeToleranceMinutes = Form.TimeToleranceMinutes;
+        await db.SaveChangesAsync();
+        dnevnik.Zapisi(SputnikKVS.Web.Auth.TrenutniUporabnik.Id(User), id is null ? "Dogodek razpisan" : "Dogodek spremenjen",
+            "Dogodek", e.Id.ToString(), staro, Opis(e), e.Id);
         await db.SaveChangesAsync();
         if (id is not null) await transport.ReplanAsync(e.Id);
 
@@ -88,11 +92,15 @@ public class EventEditModel(AppDbContext db, TransportService transport) : PageM
         if (e is null) return NotFound();
         // Ročno počisti razporeditve, ker SQL Server ne dovoli več kaskadnih poti.
         await db.RideRequests.Where(r => r.EventId == id).ExecuteUpdateAsync(s => s.SetProperty(r => r.AssignedOfferId, (int?)null));
+        dnevnik.Zapisi(SputnikKVS.Web.Auth.TrenutniUporabnik.Id(User), "Dogodek izbrisan", "Dogodek", id.ToString(), Opis(e), null, id);
         db.Events.Remove(e);
         await db.SaveChangesAsync();
         TempData["Message"] = "Dogodek je izbrisan.";
         return RedirectToPage("/Index");
     }
+
+    private static string Opis(Event e) =>
+        $"{e.Name}; kraj {e.LocationId}; {e.StartTime:d. M. yyyy HH:mm}–{e.EndTime:d. M. HH:mm}; rok {e.RegistrationDeadline:d. M. HH:mm}; toleranca {e.TimeToleranceMinutes} min";
 
     private async Task LoadAsync() =>
         Locations = new SelectList(await db.Locations.OrderBy(l => l.Name).ToListAsync(), nameof(Location.Id), nameof(Location.Name));

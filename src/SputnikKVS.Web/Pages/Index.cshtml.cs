@@ -14,7 +14,7 @@ public class IndexModel(AppDbContext db) : PageModel
 
     public async Task OnGetAsync()
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var userId = SputnikKVS.Web.Auth.TrenutniUporabnik.Id(User);
         var now = DateTime.Now;
         var events = await db.Events.Include(e => e.Location).OrderBy(e => e.StartTime).ToListAsync();
         var mine = await db.Participations.Where(p => p.UserId == userId).ToDictionaryAsync(p => p.EventId);

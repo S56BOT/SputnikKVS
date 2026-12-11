@@ -1,6 +1,6 @@
 @page
 @model SputnikKVS.Web.Pages.Locations.IndexModel
-@{ ViewData["Title"] = "Kraji"; var admin = User.IsInRole(Roles.Admin); }
+@{ ViewData["Title"] = "Kraji"; var admin = User.IsInRole(SputnikKVS.Web.Auth.Vloge.Skrbnik); }
 <h1 class="h3 mb-3">Kraji</h1>
 <p class="text-muted">Kraji pobiranja, vmesni postanki in kraji dogodkov. Algoritem poveže potnika z vozilom, če je njegov kraj vstopa na poti vozila pred krajem izstopa.</p>
 

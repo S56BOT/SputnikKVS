@@ -1,0 +1,22 @@
+@page "/ni-dostopa"
+@model NiDostopaModel
+@{ ViewData["Title"] = "Ni dostopa"; }
+<div class="ni-dostopa">
+    <img src="ni-dostopa.webp" alt="Osliček KVS: ni dostopa" width="240" height="240" />
+    <div>
+        <h1>Ni dostopa</h1>
+        <p>Uporabnik <b>@Model.Ime</b> nima pravic za to stran aplikacije <b>Sputnik KVS</b>.</p>
+        <dl>
+            <dt>Potrebna vloga</dt><dd>@Model.Potrebna</dd>
+            <dt>Vaša vloga</dt><dd>@Model.Trenutna</dd>
+            @if (Model.Skupine.Count > 0)
+            {
+                <dt>Vlogo dodelijo</dt><dd>@string.Join(", ", Model.Skupine)</dd>
+            }
+        </dl>
+        <p>Za dostop prosite skrbnika, naj vaš račun doda v eno od zgornjih skupin AD. Po spremembi se odjavite iz Windows in ponovno prijavite.</p>
+        <p class="ni-dostopa-povezave">
+            <a href="./">Začetna stran</a> · <a href="skupine">Moje skupine in vloge</a> · <a href="https://portal.kvs.local">Portal KVS</a>
+        </p>
+    </div>
+</div>

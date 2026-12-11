@@ -4,7 +4,7 @@
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h1 class="h3 m-0">Prihajajoči dogodki</h1>
-    @if (User.IsInRole(Roles.Admin))
+    @if (User.IsInRole(SputnikKVS.Web.Auth.Vloge.Skrbnik))
     {
         <a asp-page="/Admin/EventEdit" class="btn btn-primary">Razpiši dogodek</a>
     }

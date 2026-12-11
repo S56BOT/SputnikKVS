@@ -1,0 +1,22 @@
+@page "/skupine"
+@model SkupineModel
+@{ ViewData["Title"] = "Moje skupine in vloge"; }
+<h1 class="h4">Moje skupine in vloge</h1>
+<dl class="row" style="max-width: 860px">
+    <dt class="col-sm-3">Uporabnik</dt><dd class="col-sm-9">@User.Identity?.Name</dd>
+    <dt class="col-sm-3">Vloga</dt><dd class="col-sm-9 fw-semibold">@Model.Vloga</dd>
+</dl>
+<h2 class="h6">Nastavitve vlog (appsettings, razdelek »Vloge«)</h2>
+<table class="table table-sm" style="max-width: 860px">
+    <thead><tr><th>Vloga</th><th>AD skupine ali računi</th></tr></thead>
+    <tbody>
+        @foreach (var (naziv, vnosi) in Model.Nastavitve)
+        {
+            <tr><td>@naziv</td><td>@string.Join(", ", vnosi)</td></tr>
+        }
+    </tbody>
+</table>
+<h2 class="h6">AD skupine uporabnika (@Model.Skupine.Count)</h2>
+<ul class="small">
+    @foreach (var s in Model.Skupine) { <li>@s</li> }
+</ul>

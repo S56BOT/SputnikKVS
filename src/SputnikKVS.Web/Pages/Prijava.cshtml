@@ -1,0 +1,26 @@
+@page "/prijava"
+@model PrijavaModel
+@{ ViewData["Title"] = "Prijava"; ViewData["BrezMenija"] = true; }
+<div class="prijava">
+    @if (Model.Napaka is null)
+    {
+        <img src="ikona.svg" alt="" width="72" height="72" class="mb-3" />
+    }
+    else
+    {
+        <img class="prijava-oslicek" src="ni-dostopa.webp" alt="Osliček KVS" width="180" height="180" />
+    }
+    <h1 class="h3">Prijava</h1>
+    <p class="text-muted">Ime in geslo kot pri prijavi v Windows</p>
+    @if (Model.Odjavljen) { <p class="text-success">Odjavljeni ste.</p> }
+    @if (Model.Napaka is not null) { <p class="text-danger fw-semibold">@Model.Napaka</p> }
+    <form method="post" autocomplete="on">
+        <input type="hidden" asp-for="ReturnUrl" />
+        <label for="Uporabnik" class="form-label">Uporabniško ime</label>
+        <input asp-for="Uporabnik" class="form-control mb-3" autocomplete="username" placeholder="ime ali KVS\ime" spellcheck="false" autocapitalize="off" autofocus />
+        <label for="Geslo" class="form-label">Geslo</label>
+        <input asp-for="Geslo" type="password" class="form-control mb-3" autocomplete="current-password" />
+        <button class="btn btn-primary w-100">Prijava</button>
+    </form>
+    @if (!Request.IsHttps) { <p class="text-warning-emphasis small mt-3">Povezava ni šifrirana (http).</p> }
+</div>

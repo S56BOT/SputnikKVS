@@ -42,7 +42,7 @@ public class EventOverview
     public int Critical => Warnings.Count(w => w.Severity == Severity.Kriticno);
 }
 
-public class TransportService(AppDbContext db)
+public class TransportService(AppDbContext db, Dnevnik dnevnik)
 {
     private static readonly SemaphoreSlim PlanLock = new(1, 1);
 
@@ -78,8 +78,39 @@ public class TransportService(AppDbContext db)
         return errors;
     }
 
-    public async Task SaveParticipationAsync(int eventId, string userId, LegForm outbound, LegForm ret)
+    /// <summary>Besedilni opis prijave uporabnika za dnevnik sprememb.</summary>
+    public async Task<string?> OpisPrijaveAsync(int eventId, string userId)
     {
+        var p = await db.Participations.AsNoTracking().SingleOrDefaultAsync(x => x.EventId == eventId && x.UserId == userId);
+        if (p is null) return null;
+        var names = await db.Locations.AsNoTracking().ToDictionaryAsync(l => l.Id, l => l.Name);
+        var parts = new List<string>();
+        foreach (var leg in new[] { Leg.Odhod, Leg.Povratek })
+        {
+            var mode = p.Mode(leg);
+            var text = $"{LegText.Title(leg)}: {mode.ToString().ToLower()}";
+            if (mode == TravelMode.Vozim)
+            {
+                var o = await db.RideOffers.AsNoTracking().Include(x => x.Stops)
+                    .SingleOrDefaultAsync(x => x.EventId == eventId && x.Leg == leg && x.DriverUserId == userId);
+                if (o is not null)
+                    text += $" {string.Join("→", o.OrderedStops.Select(st => names.GetValueOrDefault(st.LocationId)))}, {o.Departure:d. M. HH:mm}, {o.Seats} mest";
+            }
+            else if (mode == TravelMode.Potrebujem)
+            {
+                var r = await db.RideRequests.AsNoTracking()
+                    .SingleOrDefaultAsync(x => x.EventId == eventId && x.Leg == leg && x.UserId == userId);
+                if (r is not null)
+                    text += $" {names.GetValueOrDefault(r.FromLocationId)}→{names.GetValueOrDefault(r.ToLocationId)}{(r.PreferredTime is { } t ? $", ob {t:HH:mm}" : "")}";
+            }
+            parts.Add(text);
+        }
+        return string.Join("; ", parts);
+    }
+
+    public async Task SaveParticipationAsync(int eventId, string userId, LegForm outbound, LegForm ret, string actor)
+    {
+        var staro = await OpisPrijaveAsync(eventId, userId);
         var participation = await db.Participations.SingleOrDefaultAsync(p => p.EventId == eventId && p.UserId == userId);
         if (participation is null)
         {
@@ -92,11 +123,15 @@ public class TransportService(AppDbContext db)
         await ApplyLegAsync(eventId, userId, Leg.Odhod, outbound);
         await ApplyLegAsync(eventId, userId, Leg.Povratek, ret);
         await db.SaveChangesAsync();
+        dnevnik.Zapisi(actor, staro is null ? "Prijava na dogodek" : "Sprememba prijave", "Udelezba", userId, staro,
+            await OpisPrijaveAsync(eventId, userId), eventId);
+        await db.SaveChangesAsync();
         await ReplanAsync(eventId);
     }
 
-    public async Task WithdrawAsync(int eventId, string userId)
+    public async Task WithdrawAsync(int eventId, string userId, string actor)
     {
+        dnevnik.Zapisi(actor, "Odjava z dogodka", "Udelezba", userId, await OpisPrijaveAsync(eventId, userId), null, eventId);
         var p = await db.Participations.SingleOrDefaultAsync(x => x.EventId == eventId && x.UserId == userId);
         foreach (var leg in new[] { Leg.Odhod, Leg.Povratek })
         {
@@ -244,12 +279,14 @@ public class TransportService(AppDbContext db)
     }
 
     /// <summary>Ročni premik potnika (administrator). Vrne napako ali null.</summary>
-    public async Task<string?> MoveAsync(int requestId, int? offerId, bool locked)
+    public async Task<string?> MoveAsync(int requestId, int? offerId, bool locked, string actor)
     {
         var req = await db.RideRequests.SingleOrDefaultAsync(r => r.Id == requestId);
         if (req is null) return "Potnik ne obstaja.";
+        var prej = req.AssignedOfferId?.ToString() ?? "brez vozila";
         if (offerId is null)
         {
+            dnevnik.Zapisi(actor, "Ročna razporeditev", "Potnik", req.UserId, $"{LegText.Name(req.Leg)}: vozilo {prej}", "brez vozila", req.EventId);
             req.AssignedOfferId = null;
             req.AssignmentLocked = false;
             await db.SaveChangesAsync();
@@ -275,6 +312,8 @@ public class TransportService(AppDbContext db)
 
         req.AssignedOfferId = offer.Id;
         req.AssignmentLocked = locked;
+        dnevnik.Zapisi(actor, "Ročna razporeditev", "Potnik", req.UserId, $"{LegText.Name(req.Leg)}: vozilo {prej}",
+            $"vozilo {offer.Id}{(locked ? " (zaklenjeno)" : "")}", req.EventId);
         await db.SaveChangesAsync();
         await ReplanAsync(req.EventId);
         return null;
@@ -336,5 +375,5 @@ public class TransportService(AppDbContext db)
         };
     }
 
-    public static string DisplayName(AppUser u) => string.IsNullOrWhiteSpace(u.FullName) ? u.Email ?? u.UserName ?? u.Id : u.FullName;
+    public static string DisplayName(AppUser u) => string.IsNullOrWhiteSpace(u.FullName) ? u.Id : u.FullName;
 }

@@ -10,13 +10,13 @@ using SputnikKVS.Web.Services;
 
 namespace SputnikKVS.Web.Pages.Events;
 
-public class DetailsModel(AppDbContext db, TransportService transport) : PageModel
+public class DetailsModel(AppDbContext db, TransportService transport, Dnevnik dnevnik) : PageModel
 {
     public EventOverview O { get; private set; } = null!;
     public Participation? Mine { get; private set; }
     public SelectList Locations { get; private set; } = null!;
-    public string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-    public bool IsAdmin => User.IsInRole(Roles.Admin);
+    public string UserId => SputnikKVS.Web.Auth.TrenutniUporabnik.Id(User);
+    public bool IsAdmin => User.IsInRole(SputnikKVS.Web.Auth.Vloge.Skrbnik);
 
     public bool RegistrationOpen =>
         DateTime.Now < (O.Event.RegistrationDeadline ?? O.Event.StartTime);
@@ -61,7 +61,7 @@ public class DetailsModel(AppDbContext db, TransportService transport) : PageMod
             return Page();
         }
 
-        await transport.SaveParticipationAsync(id, UserId, Outbound, Return);
+        await transport.SaveParticipationAsync(id, UserId, Outbound, Return, UserId);
         TempData["Message"] = "Prijava je shranjena, razporeditev je posodobljena.";
         return RedirectToPage(new { id });
     }
@@ -74,7 +74,7 @@ public class DetailsModel(AppDbContext db, TransportService transport) : PageMod
             TempData["Error"] = "Rok za prijavo je potekel. Za odjavo se obrni na organizatorja.";
             return RedirectToPage(new { id });
         }
-        await transport.WithdrawAsync(id, UserId);
+        await transport.WithdrawAsync(id, UserId, UserId);
         TempData["Message"] = "Odjavljen si z dogodka.";
         return RedirectToPage(new { id });
     }
@@ -84,7 +84,7 @@ public class DetailsModel(AppDbContext db, TransportService transport) : PageMod
     public async Task<IActionResult> OnPostMoveAsync(int id, int requestId, int? offerId, bool locked)
     {
         if (!IsAdmin) return Forbid();
-        var error = await transport.MoveAsync(requestId, offerId is 0 ? null : offerId, locked);
+        var error = await transport.MoveAsync(requestId, offerId is 0 ? null : offerId, locked, UserId);
         if (error is null) TempData["Message"] = "Razporeditev je spremenjena.";
         else TempData["Error"] = error;
         return RedirectToPage(new { id });
@@ -97,6 +97,7 @@ public class DetailsModel(AppDbContext db, TransportService transport) : PageMod
         if (req is not null)
         {
             req.AssignmentLocked = false;
+            dnevnik.Zapisi(UserId, "Odklep razporeditve", "Potnik", req.UserId, "zaklenjeno", "odklenjeno", id);
             await db.SaveChangesAsync();
         }
         return RedirectToPage(new { id });
@@ -105,6 +106,8 @@ public class DetailsModel(AppDbContext db, TransportService transport) : PageMod
     public async Task<IActionResult> OnPostReplanAsync(int id, bool reset)
     {
         if (!IsAdmin) return Forbid();
+        dnevnik.Zapisi(UserId, reset ? "Razporedi na novo" : "Posodobi razporeditev", "Dogodek", id.ToString(), null, null, id);
+        await db.SaveChangesAsync();
         await transport.ReplanAsync(id, reset);
         TempData["Message"] = reset
             ? "Razporeditev je izračunana na novo (ročne razporeditve so ohranjene)."
@@ -137,6 +140,9 @@ public class DetailsModel(AppDbContext db, TransportService transport) : PageMod
         transport.SetStops(offer, TransportService.RouteOf(External.Route));
         db.RideOffers.Add(offer);
         await db.SaveChangesAsync();
+        dnevnik.Zapisi(UserId, "Zunanji prevoz dodan", "Vozilo", offer.Id.ToString(), null,
+            $"{LegText.Name(offer.Leg)}: {offer.ExternalName}, {offer.Seats} mest, {offer.Departure:d. M. HH:mm}", id);
+        await db.SaveChangesAsync();
         await transport.ReplanAsync(id);
         TempData["Message"] = $"Zunanji prevoz {offer.ExternalName} ({LegText.Name(offer.Leg)}) je dodan.";
         return RedirectToPage(new { id });
@@ -157,6 +163,8 @@ public class DetailsModel(AppDbContext db, TransportService transport) : PageMod
                 else p.ReturnMode = TravelMode.Neopredeljeno;
             }
         }
+        dnevnik.Zapisi(UserId, "Vozilo odstranjeno", "Vozilo", offer.Id.ToString(),
+            $"{LegText.Name(offer.Leg)}: {(offer.IsExternal ? offer.ExternalName : offer.DriverUserId)}, {offer.Seats} mest", null, id);
         await transport.DeleteOfferAsync(offer);
         await db.SaveChangesAsync();
         await transport.ReplanAsync(id);

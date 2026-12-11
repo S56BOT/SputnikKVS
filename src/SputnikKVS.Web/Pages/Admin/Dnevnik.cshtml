@@ -1,0 +1,26 @@
+@page
+@model SputnikKVS.Web.Pages.Admin.DnevnikModel
+@{ ViewData["Title"] = "Dnevnik sprememb"; }
+<h1 class="h4">Dnevnik sprememb</h1>
+<form method="get" class="d-flex gap-2 mb-3" style="max-width: 500px">
+    <input name="q" value="@Model.Iskanje" class="form-control" placeholder="uporabnik, dejanje …" />
+    <button class="btn btn-outline-primary">Išči</button>
+</form>
+<p class="small text-muted">Zadnjih 500 zapisov. Hramba 2 leti (ZVOP-2, 21. in 22. člen).</p>
+<table class="table table-sm small">
+    <thead><tr><th>Čas</th><th>Uporabnik</th><th>Dejanje</th><th>Predmet</th><th>Dogodek</th><th>Prej</th><th>Potem</th></tr></thead>
+    <tbody>
+        @foreach (var a in Model.Zapisi)
+        {
+            <tr>
+                <td class="text-nowrap">@a.Timestamp.ToString("d. M. yyyy HH:mm:ss")</td>
+                <td>@a.UserName</td>
+                <td>@a.Action</td>
+                <td>@a.Entity @a.EntityId</td>
+                <td>@if (a.EventId is { } e) { <a asp-page="/Events/Details" asp-route-id="@e">@e</a> }</td>
+                <td>@a.OldValue</td>
+                <td>@a.NewValue</td>
+            </tr>
+        }
+    </tbody>
+</table>

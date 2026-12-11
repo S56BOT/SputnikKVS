@@ -1,13 +1,45 @@
 using System.ComponentModel.DataAnnotations;
-using Microsoft.AspNetCore.Identity;
 using SputnikKVS.Core;
 
 namespace SputnikKVS.Web.Data;
 
-public class AppUser : IdentityUser
+/// <summary>Uporabnik (AD račun). Ustvari se ob prvi prijavi, podatki iz AD; telefon lahko uredi sam.</summary>
+public class AppUser
 {
-    [MaxLength(100)]
+    /// <summary>Ime računa, npr. KVS\boruth.</summary>
+    [MaxLength(256)]
+    public string Id { get; set; } = "";
+
+    [MaxLength(200)]
     public string FullName { get; set; } = "";
+
+    [MaxLength(256)]
+    public string? Email { get; set; }
+
+    [MaxLength(50)]
+    public string? PhoneNumber { get; set; }
+
+    public DateTime CreatedAt { get; set; }
+    public DateTime? LastLoginAt { get; set; }
+
+    /// <summary>Različica pravnega obvestila, ki jo je uporabnik potrdil (null = še ni).</summary>
+    [MaxLength(20)]
+    public string? PravnoPotrjeno { get; set; }
+    public DateTime? PravnoPotrjenoAt { get; set; }
+}
+
+/// <summary>Dnevnik sprememb in prijav (samo dodajanje; aplikacija nima pravic UPDATE/DELETE).</summary>
+public class AuditLog
+{
+    public long Id { get; set; }
+    public DateTime Timestamp { get; set; }
+    [MaxLength(256)] public string UserName { get; set; } = "";
+    [MaxLength(100)] public string Action { get; set; } = "";
+    [MaxLength(100)] public string Entity { get; set; } = "";
+    [MaxLength(100)] public string? EntityId { get; set; }
+    public int? EventId { get; set; }
+    public string? OldValue { get; set; }
+    public string? NewValue { get; set; }
 }
 
 /// <summary>Kraj pobiranja ali cilj.</summary>

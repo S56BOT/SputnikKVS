@@ -33,42 +33,46 @@ Koda: `src/SputnikKVS.Core/Planning/RidePlanner.cs`, testi: `tests/SputnikKVS.Te
 
 Najprej se razporedi odhod, nato povratek (s prednostjo za istega voznika).
 
+## Prijava in vloge (kot ostale aplikacije KVS)
+
+- `Prijava:Nacin`: `Windows` (Kerberos/NTLM prek IIS, privzeto) ali `Obrazec` (ime in geslo domene, preverjeno v AD). Preklop: `nastavi-prijavo.ps1 -Nacin Windows|Obrazec` ali `PortalKVS\nastavi-prijavo-vse.ps1`.
+- Vloge iz AD skupin v razdelku `Vloge`: **Uporabnik** (privzeto `KVS\Domain Users`) in **Skrbnik** (`KVS\SPUTNIK_Skrbniki`). Skrbnik vključuje Uporabnika.
+- Uporabnik se ob prvi prijavi zapiše v tabelo `Users` (ime, e-pošta in telefon iz AD); telefon lahko popravi na strani *Moj profil*.
+- Pravno obvestilo se potrdi ob prvi prijavi (in ob spremembi besedila). Prijave in spremembe se beležijo v `AuditLogs` (aplikacija nima pravic UPDATE/DELETE).
+- Strani `/skupine`, `/ni-dostopa`, `/o-aplikaciji`, `/zdravje`.
+
 ## Tehnologija
 
-- .NET 10 (LTS), ASP.NET Core Razor Pages, ASP.NET Core Identity
-- EF Core 10: SQL Server (produkcija, migracije) ali SQLite (razvoj)
-- Bootstrap 5
+- .NET 10 (LTS), ASP.NET Core Razor Pages, Negotiate (Windows) ali piškotek (obrazec)
+- EF Core 10: SQL Server `SQLSRV\KVSSQL` (produkcija, migracije) ali SQLite (razvoj)
+- Bootstrap 5, barve in videz KVS
 
-## Zagon
-
-```bash
-dotnet run --project src/SputnikKVS.Web
-```
-
-Odpri izpisani naslov, ustvari račun (prvi je administrator), na strani **Kraji** dodaj kraje, nato **Razpiši dogodek**.
-
-Testi:
+## Razvoj
 
 ```bash
+dotnet run --project src/SputnikKVS.Web --launch-profile http
 dotnet test
 ```
 
-## Namestitev (SQL Server SQLSRV\KVSSQL + IIS)
+V okolju Development je `Prijava:Nacin = Razvoj`: obrazec sprejme vsako geslo, `admin` je Skrbnik (samo za preizkus brez domene; v produkciji se aplikacija s tem načinom ne zažene).
 
-Privzeta produkcijska baza je `SputnikKVS` na `SQLSRV\KVSSQL` (Windows avtentikacija). Za razvoj `appsettings.Development.json` uporablja SQLite.
+## Namestitev na lori
+
+Podrobno: namestitvena stran (`docs/namestitev.html`). Na kratko:
 
 | Datoteka | Kje | Namen |
 |---|---|---|
-| `deploy/sql/00_baza.sql` | SSMS, sysadmin | ustvari bazo |
-| `deploy/sql/01_shema.sql` | SSMS, sysadmin | shema (EF migracije, idempotentno) |
-| `deploy/sql/02_pravice.sql` | SSMS, sysadmin | login za računalniški račun spletnega strežnika, db_datareader + db_datawriter |
-| `deploy/iis/namesti_iis.ps1` | PowerShell (admin) na spletnem strežniku | aplikacijski bazen in spletno mesto |
-| `deploy/iis/objavi.ps1` | PowerShell z .NET 10 SDK | build + kopiranje nove verzije |
+| `sql/00_baza.sql` | SSMS na `SQLSRV\KVSSQL` | baza SputnikKVS |
+| `sql/01_shema.sql` | SSMS na `SQLSRV\KVSSQL` | tabele (EF migracije, idempotentno) in pravice za `KVS\LORA$` |
+| `objavi.ps1` | PowerShell na lori | git pull, dotnet publish v `C:\inetpub\SputnikKVS` |
+| `nastavi-ad-dns.ps1` | DC ali RSAT | skupina `SPUTNIK_Skrbniki`, CNAME `sputnik` → `lora.kvs.local` |
+| `nastavi-iis.ps1` | PowerShell na lori | app pool, stran `https://lora:8461`, prijava, požarni zid |
+| `nastavi-https.ps1` | PowerShell na lori | `https://sputnik.kvs.local` (443, SNI) |
+| `nastavi-prijavo.ps1` | PowerShell na lori | način prijave Windows ali Obrazec |
 
-Aplikacija na SQL Serverju sama ne spreminja sheme (`Database:AutoMigrate=false`). Ob novi migraciji: `dotnet ef migrations script --idempotent -o deploy/sql/01_shema.sql` in ponovno zaženi skripto.
+Ob novi migraciji: `dotnet ef migrations script --idempotent`, rezultat vstavi v `sql/01_shema.sql` (pred razdelek s pravicami) in skripto ponovno zaženi.
 
 ## Omejitve trenutne verzije
 
 - Ni e-poštnih obvestil (npr. ob spremembi razporeditve).
-- Prijava je z lokalnimi računi (e-pošta + geslo), ne z AD/Windows prijavo.
 - Kraji so seznam imen brez koordinat: »na poti« pomeni, da je kraj vpisan med postanki vozila.

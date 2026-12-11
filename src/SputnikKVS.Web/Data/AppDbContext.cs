@@ -1,10 +1,11 @@
-using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace SputnikKVS.Web.Data;
 
-public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbContext<AppUser>(options)
+public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
+    public DbSet<AppUser> Users => Set<AppUser>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<Location> Locations => Set<Location>();
     public DbSet<Event> Events => Set<Event>();
     public DbSet<Participation> Participations => Set<Participation>();
@@ -16,6 +17,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     {
         base.OnModelCreating(b);
 
+        b.Entity<AppUser>().ToTable("Users");
+        b.Entity<AuditLog>().HasIndex(a => a.Timestamp);
+        b.Entity<AuditLog>().HasIndex(a => a.EventId);
+
         b.Entity<Location>().HasIndex(l => l.Name).IsUnique();
 
         b.Entity<Event>()
@@ -26,7 +31,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         b.Entity<Participation>()
             .HasOne(p => p.Event).WithMany(e => e.Participations).OnDelete(DeleteBehavior.Cascade);
         b.Entity<Participation>()
-            .HasOne(p => p.User).WithMany().OnDelete(DeleteBehavior.Cascade);
+            .HasOne(p => p.User).WithMany().OnDelete(DeleteBehavior.NoAction);
 
         b.Entity<RideOffer>()
             .HasOne(o => o.Event).WithMany(e => e.Offers).OnDelete(DeleteBehavior.Cascade);
