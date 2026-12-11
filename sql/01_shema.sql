@@ -11,6 +11,16 @@ SET QUOTED_IDENTIFIER ON;
 SET ANSI_NULLS ON;
 GO
 
+-- Zaščita: shema prototipa (ASP.NET Identity) ni združljiva. Najprej 02_pocisti_staro_shemo.sql.
+DECLARE @prototip int = 0;
+IF OBJECT_ID(N'dbo.AspNetUsers') IS NOT NULL SET @prototip = 1;
+IF @prototip = 1
+BEGIN
+    RAISERROR(N'V bazi je shema prototipa (20261211173816_Initial). Zaženite 02_pocisti_staro_shemo.sql, nato ponovno to skripto.', 16, 1);
+    SET NOEXEC ON;
+END;
+GO
+
 IF OBJECT_ID(N'[__EFMigrationsHistory]') IS NULL
 BEGIN
     CREATE TABLE [__EFMigrationsHistory] (
@@ -313,4 +323,9 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::dbo TO [KVS\LORA$];
 -- Dnevnik sprememb je samo za dodajanje.
 DENY UPDATE, DELETE ON dbo.AuditLogs TO [KVS\LORA$];
 GO
-PRINT 'Shema SputnikKVS in pravice za KVS\LORA$ so pripravljene.';
+IF OBJECT_ID(N'dbo.AuditLogs') IS NOT NULL
+    PRINT 'Shema SputnikKVS in pravice za KVS\LORA$ so pripravljene.';
+ELSE
+    RAISERROR(N'Shema NI pripravljena (ni tabele AuditLogs). Preverite napake zgoraj.', 16, 1);
+GO
+SET NOEXEC OFF;

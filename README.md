@@ -64,6 +64,7 @@ Podrobno: namestitvena stran (`docs/namestitev.html`). Na kratko:
 |---|---|---|
 | `sql/00_baza.sql` | SSMS na `SQLSRV\KVSSQL` | baza SputnikKVS |
 | `sql/01_shema.sql` | SSMS na `SQLSRV\KVSSQL` | tabele (EF migracije, idempotentno) in pravice za `KVS\LORA$` |
+| `sql/02_pocisti_staro_shemo.sql` | SSMS na `SQLSRV\KVSSQL` | samo če je bila prej zagnana shema prototipa (AspNet*); nato znova 01 |
 | `objavi.ps1` | PowerShell na lori | git pull, dotnet publish v `C:\inetpub\SputnikKVS` |
 | `nastavi-ad-dns.ps1` | DC ali RSAT | skupina `SPUTNIK_Skrbniki`, CNAME `sputnik` → `lora.kvs.local` |
 | `nastavi-iis.ps1` | PowerShell na lori | app pool, stran `https://lora:8461`, prijava, požarni zid |
