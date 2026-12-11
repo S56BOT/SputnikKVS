@@ -25,6 +25,20 @@ public class LegForm
     public DateTime? PreferredTime { get; set; }
 
     public string? Notes { get; set; }
+
+    // Obrazec: kraji kot besedilo (izbira s seznama ali ročni vpis; nov kraj se doda),
+    // ura brez datuma (datum neobvezen; privzeto dan dogodka). Pretvorba: TransportService.ResolveAsync.
+    public string? StartLocationName { get; set; }
+    public string? Via1LocationName { get; set; }
+    public string? Via2LocationName { get; set; }
+    public string? Via3LocationName { get; set; }
+    public string? EndLocationName { get; set; }
+    public string? FromLocationName { get; set; }
+    public string? ToLocationName { get; set; }
+    public TimeOnly? DepartureClock { get; set; }
+    public DateOnly? DepartureDate { get; set; }
+    public TimeOnly? PreferredClock { get; set; }
+    public DateOnly? PreferredDate { get; set; }
 }
 
 public class EventOverview
@@ -50,6 +64,84 @@ public class TransportService(AppDbContext db, Dnevnik dnevnik)
         new[] { f.StartLocationId, f.Via1LocationId, f.Via2LocationId, f.Via3LocationId, f.EndLocationId }
             .Where(x => x.HasValue).Select(x => x!.Value);
 
+    /// <summary>Primerjalni čas smeri: začetek dogodka za odhod, konec za povratek.</summary>
+    public static DateTime Reference(Event e, Leg leg) => leg == Leg.Odhod ? e.StartTime : e.EndTime;
+
+    /// <summary>
+    /// Ura brez datuma: dan (prejšnji, isti ali naslednji dan dogodka), pri katerem je čas najbližje začetku
+    /// (odhod) oziroma koncu (povratek) dogodka. Npr. dogodek ob 0.30, odhod 23.00 = prejšnji dan.
+    /// </summary>
+    public static DateTime? Combine(DateOnly? date, TimeOnly? clock, DateTime reference)
+    {
+        if (clock is null) return null;
+        if (date is { } d) return d.ToDateTime(clock.Value);
+        var day = DateOnly.FromDateTime(reference);
+        return new[] { day.AddDays(-1), day, day.AddDays(1) }
+            .Select(x => x.ToDateTime(clock.Value))
+            .MinBy(t => Math.Abs((t - reference).Ticks));
+    }
+
+    /// <summary>Datum se prikaže samo, če ga ura sama ne določa.</summary>
+    private static (TimeOnly?, DateOnly?) Split(DateTime? t, DateTime reference)
+    {
+        if (t is not { } v) return (null, null);
+        var clock = TimeOnly.FromDateTime(v);
+        return (clock, Combine(null, clock, reference) == v ? null : DateOnly.FromDateTime(v));
+    }
+
+    /// <summary>Iz Id-jev in časov napolni besedilna polja obrazca (prikaz).</summary>
+    public static void FillDisplay(LegForm f, IReadOnlyDictionary<int, string> names, DateTime reference)
+    {
+        string? N(int? id) => id is { } i && names.TryGetValue(i, out var n) ? n : null;
+        f.StartLocationName = N(f.StartLocationId);
+        f.Via1LocationName = N(f.Via1LocationId);
+        f.Via2LocationName = N(f.Via2LocationId);
+        f.Via3LocationName = N(f.Via3LocationId);
+        f.EndLocationName = N(f.EndLocationId);
+        f.FromLocationName = N(f.FromLocationId);
+        f.ToLocationName = N(f.ToLocationId);
+        (f.DepartureClock, f.DepartureDate) = Split(f.Departure, reference);
+        (f.PreferredClock, f.PreferredDate) = Split(f.PreferredTime, reference);
+    }
+
+    public static string NormalizeName(string? name) =>
+        string.Join(' ', (name ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+    /// <summary>
+    /// Besedilna polja obrazca v Id-je krajev in čase. Kraj, ki ga še ni, se doda (zapis v dnevnik).
+    /// Vrne napake (predolgo ime).
+    /// </summary>
+    public async Task<List<string>> ResolveAsync(LegForm f, DateTime reference, string actor, int? eventId)
+    {
+        var errors = new List<string>();
+        var all = await db.Locations.ToListAsync();
+        async Task<int?> Id(string? name)
+        {
+            var n = NormalizeName(name);
+            if (n.Length == 0) return null;
+            if (n.Length > 100) { errors.Add($"Ime kraja »{n[..30]}…« je predolgo (največ 100 znakov)."); return null; }
+            var hit = all.FirstOrDefault(l => string.Equals(l.Name, n, StringComparison.CurrentCultureIgnoreCase));
+            if (hit is not null) return hit.Id;
+            var loc = new Location { Name = char.ToUpper(n[0], System.Globalization.CultureInfo.CurrentCulture) + n[1..] };
+            db.Locations.Add(loc);
+            await db.SaveChangesAsync();
+            all.Add(loc);
+            dnevnik.Zapisi(actor, "Kraj dodan", "Kraj", loc.Id.ToString(), null, loc.Name, eventId);
+            await db.SaveChangesAsync();
+            return loc.Id;
+        }
+        f.StartLocationId = await Id(f.StartLocationName);
+        f.Via1LocationId = await Id(f.Via1LocationName);
+        f.Via2LocationId = await Id(f.Via2LocationName);
+        f.Via3LocationId = await Id(f.Via3LocationName);
+        f.EndLocationId = await Id(f.EndLocationName);
+        f.FromLocationId = await Id(f.FromLocationName);
+        f.ToLocationId = await Id(f.ToLocationName);
+        f.Departure = Combine(f.DepartureDate, f.DepartureClock, reference);
+        f.PreferredTime = Combine(f.PreferredDate, f.PreferredClock, reference);
+        return errors;
+    }
+
     /// <summary>Preveri obrazec za eno smer in vrne napake (prazno = v redu).</summary>
     public static List<string> Validate(Leg leg, LegForm f)
     {
@@ -59,7 +151,7 @@ public class TransportService(AppDbContext db, Dnevnik dnevnik)
         {
             case TravelMode.Vozim:
                 if (f.StartLocationId is null || f.EndLocationId is null)
-                    errors.Add(prefix + "izberi začetni kraj in cilj.");
+                    errors.Add(prefix + "vpiši ali izberi začetni kraj in cilj.");
                 var route = RouteOf(f).ToList();
                 if (route.Count != route.Distinct().Count())
                     errors.Add(prefix + "kraji na poti se ne smejo ponavljati.");
@@ -70,7 +162,7 @@ public class TransportService(AppDbContext db, Dnevnik dnevnik)
                 break;
             case TravelMode.Potrebujem:
                 if (f.FromLocationId is null || f.ToLocationId is null)
-                    errors.Add(prefix + "izberi kraj vstopa in izstopa.");
+                    errors.Add(prefix + "vpiši ali izberi kraj vstopa in izstopa.");
                 else if (f.FromLocationId == f.ToLocationId)
                     errors.Add(prefix + "kraj vstopa in izstopa morata biti različna.");
                 break;

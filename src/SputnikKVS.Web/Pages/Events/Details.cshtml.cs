@@ -52,7 +52,9 @@ public class DetailsModel(AppDbContext db, TransportService transport, Dnevnik d
             return RedirectToPage(new { id });
         }
 
-        var errors = TransportService.Validate(Leg.Odhod, Outbound).Concat(TransportService.Validate(Leg.Povratek, Return)).ToList();
+        var errors = await transport.ResolveAsync(Outbound, TransportService.Reference(O.Event, Leg.Odhod), UserId, id);
+        errors.AddRange(await transport.ResolveAsync(Return, TransportService.Reference(O.Event, Leg.Povratek), UserId, id));
+        errors.AddRange(TransportService.Validate(Leg.Odhod, Outbound).Concat(TransportService.Validate(Leg.Povratek, Return)));
         if (Outbound.Mode == TravelMode.Neopredeljeno && Return.Mode == TravelMode.Neopredeljeno)
             errors.Add("Izberi način prevoza vsaj za eno smer.");
         if (errors.Count > 0)
@@ -119,7 +121,8 @@ public class DetailsModel(AppDbContext db, TransportService transport, Dnevnik d
     {
         if (!IsAdmin) return Forbid();
         if (!await LoadAsync(id)) return NotFound();
-        var errors = TransportService.Validate(External.Leg, External.Route);
+        var errors = await transport.ResolveAsync(External.Route, TransportService.Reference(O.Event, External.Leg), UserId, id);
+        errors.AddRange(TransportService.Validate(External.Leg, External.Route));
         if (string.IsNullOrWhiteSpace(External.Name)) errors.Add("Vpiši ime zunanjega ponudnika.");
         if (errors.Count > 0)
         {
@@ -193,6 +196,10 @@ public class DetailsModel(AppDbContext db, TransportService transport, Dnevnik d
         {
             Route = new LegForm { Mode = TravelMode.Vozim, Seats = 50, EndLocationId = ev.LocationId, Departure = ev.StartTime.AddHours(-1) },
         };
+        var names = Locations.ToDictionary(l => int.Parse(l.Value), l => l.Text);
+        TransportService.FillDisplay(Outbound, names, TransportService.Reference(ev, Leg.Odhod));
+        TransportService.FillDisplay(Return, names, TransportService.Reference(ev, Leg.Povratek));
+        TransportService.FillDisplay(External.Route, names, TransportService.Reference(ev, Leg.Odhod));
 
         LegForm FormFor(Leg leg, TravelMode mode)
         {
