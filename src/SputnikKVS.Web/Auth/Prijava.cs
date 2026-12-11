@@ -22,6 +22,11 @@ public sealed class PrijavaNastavitve
     /// <summary>Po toliko napačnih geslih za isto ime z istega računalnika se prijava za 5 minut zaklene.</summary>
     public int NajvecPoskusov { get; init; } = 5;
 
+    /// <summary>Pri načinu Obrazec povezava »Samodejna prijava (računalnik v domeni)«: Kerberos/NTLM, nato isti piškotek. IIS: Windows Authentication vklopljen.</summary>
+    public bool Windows { get; init; } = true;
+
+    public bool SamodejnaWindows => Obrazec && !Razvoj && Windows;
+
     public bool Obrazec => string.Equals(Nacin, "Obrazec", StringComparison.OrdinalIgnoreCase) || Razvoj;
     /// <summary>Samo okolje Development: obrazec brez preverjanja gesla (za preizkus brez domene).</summary>
     public bool Razvoj => string.Equals(Nacin, "Razvoj", StringComparison.OrdinalIgnoreCase);

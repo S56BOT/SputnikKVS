@@ -1,0 +1,34 @@
+@page "/registracija"
+@model RegistracijaModel
+@{ ViewData["Title"] = "Registracija"; ViewData["BrezMenija"] = true; }
+<div class="prijava">
+    <img src="ikona.svg" alt="" width="72" height="72" class="mb-3" />
+    <h1 class="h3">Registracija</h1>
+    <p class="text-muted">Za zunanje uporabnike (brez računa v domeni KVS)</p>
+    @if (Model.Oddano)
+    {
+        <p class="text-success fw-semibold">Registracija je oddana.</p>
+        <p>Ko jo skrbnik potrdi, se prijavite z e-pošto in geslom.</p>
+    }
+    else
+    {
+        @if (Model.Napaka is not null) { <p class="text-danger fw-semibold">@Model.Napaka</p> }
+        <form method="post">
+            <label asp-for="Ime" class="form-label">Ime in priimek</label>
+            <input asp-for="Ime" class="form-control" autocomplete="name" />
+            <span asp-validation-for="Ime" class="text-danger small"></span>
+            <label asp-for="Eposta" class="form-label mt-3">E-pošta</label>
+            <input asp-for="Eposta" class="form-control" autocomplete="email" spellcheck="false" autocapitalize="off" />
+            <span asp-validation-for="Eposta" class="text-danger small"></span>
+            <label asp-for="Geslo" class="form-label mt-3">Geslo</label>
+            <input asp-for="Geslo" type="password" class="form-control" autocomplete="new-password" />
+            <span asp-validation-for="Geslo" class="text-danger small"></span>
+            <div class="form-text">Vsaj 12 znakov, 3 od 4: velika črka, mala črka, številka, posebni znak.</div>
+            <label asp-for="Ponovi" class="form-label mt-3">Ponovite geslo</label>
+            <input asp-for="Ponovi" type="password" class="form-control" autocomplete="new-password" />
+            <span asp-validation-for="Ponovi" class="text-danger small"></span>
+            <button class="btn btn-primary w-100 mt-3">Registracija</button>
+        </form>
+    }
+    <p class="small mt-3 mb-0"><a href="~/prijava">Nazaj na prijavo</a></p>
+</div>

@@ -29,7 +29,9 @@ public sealed class SinhronizacijaUporabnikov(ILogger<SinhronizacijaUporabnikov>
         if (zadnja.TryGetValue(id, out var t) && DateTime.UtcNow - t < TimeSpan.FromMinutes(10)) return;
 
         var u = await db.Users.FindAsync(id);
-        var ad = Poisci(http.User);
+        var ad = PrijavaPiskotek.JeZunanji(http.User)
+            ? new PodatkiAd(http.User.FindFirst(PrijavaPiskotek.TipPolnoIme)?.Value, http.User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value, null)
+            : Poisci(http.User);
         if (u is null)
         {
             u = new AppUser { Id = id, CreatedAt = DateTime.Now, FullName = ad.Ime ?? http.User.Identity!.Name!, Email = ad.Eposta, PhoneNumber = ad.Telefon };

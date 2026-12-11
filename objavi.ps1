@@ -34,7 +34,10 @@ if (-not (Test-Path $prod)) {
   "Vloge": {
     "Uporabnik": [ "KVS\\Domain Users" ],
     "Skrbnik": [ "KVS\\SPUTNIK_Skrbniki" ]
-  }
+  },
+  "App": { "Url": "https://sputnik.kvs.local" },
+  "AdminKvs": { "Url": "", "ApiKey": "" },
+  "Smtp": { "Host": "", "Port": 25, "From": "sputnik@kvs.local" }
 }
 '@ | Set-Content $prod -Encoding UTF8
         Write-Host "Ustvarjen $prod s privzetimi nastavitvami (SQLSRV\KVSSQL, prijava Windows, KVS\SPUTNIK_Skrbniki)." -ForegroundColor Yellow

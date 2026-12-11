@@ -47,6 +47,17 @@ Najprej se razporedi odhod, nato povratek (s prednostjo za istega voznika).
 - EF Core 10: SQL Server `SQLSRV\KVSSQL` (produkcija, migracije) ali SQLite (razvoj)
 - Bootstrap 5, barve in videz KVS
 
+## Zunanji uporabniki (Admin KVS)
+
+Kot v Tržnici: uporabniki brez računa v domeni se prijavijo z e-pošto (ali uporabniškim imenom iz Admin KVS) in geslom.
+Gesla, registracija, potrditev in vloge so v Admin KVS (portal `SPUTNIK`); Sputnik hrani le zapis uporabnika brez gesla.
+
+- Vklop: `nastavi-adminkvs.ps1 -ApiKey <ključ> [-SmtpHost <relay>]` zapiše `AdminKvs`, `Smtp`, `App:Url` in nastavi `Prijava:Nacin = Obrazec`.
+- Prijavno okno: `ime` ali `KVS\ime` = AD, e-pošta = Admin KVS (nato še AD, UPN). Povezava *Samodejna prijava (računalnik v domeni)* = `/prijava/windows` (Kerberos/NTLM, `Prijava:Windows`).
+- Vloge na portalu SPUTNIK v Admin KVS: `Uporabnik`, `Skrbnik` (ali `Admin`). Uspešna prijava = vsaj Uporabnik.
+- Strani: `/registracija`, `/pozabljeno-geslo` (povezavo pošlje Sputnik prek `Smtp`), `/ponastavi-geslo`, `/geslo` (obvezno, če Admin KVS zahteva menjavo začasnega gesla).
+- Registracijo potrdi skrbnik v Admin KVS (*Ne-AD uporabniki → Čakajo*).
+
 ## Razvoj
 
 ```bash
@@ -65,6 +76,7 @@ Podrobno: namestitvena stran (`docs/namestitev.html`). Na kratko:
 | `sql/00_baza.sql` | SSMS na `SQLSRV\KVSSQL` | baza SputnikKVS |
 | `sql/01_shema.sql` | SSMS na `SQLSRV\KVSSQL` | tabele (EF migracije, idempotentno) in pravice za `KVS\LORA$` |
 | `sql/02_pocisti_staro_shemo.sql` | SSMS na `SQLSRV\KVSSQL` | samo če je bila prej zagnana shema prototipa (AspNet*); nato znova 01 |
+| `nastavi-adminkvs.ps1` | PowerShell na lori | zunanji uporabniki prek Admin KVS (API ključ portala SPUTNIK), SMTP |
 | `objavi.ps1` | PowerShell na lori | git pull, dotnet publish v `C:\inetpub\SputnikKVS` |
 | `nastavi-ad-dns.ps1` | DC ali RSAT | skupina `SPUTNIK_Skrbniki`, CNAME `sputnik` → `lora.kvs.local` |
 | `nastavi-iis.ps1` | PowerShell na lori | app pool, stran `https://lora:8461`, prijava, požarni zid |
