@@ -2,25 +2,25 @@
 @{
     var p = Model.Prefix;
     var f = Model.Form;
-    string Dt(DateTime? d) => d?.ToString("yyyy-MM-ddTHH:mm") ?? "";
+    string T(TimeOnly? t) => t?.ToString("HH:mm") ?? "";
+    string D(DateOnly? d) => d?.ToString("yyyy-MM-dd") ?? "";
     var modeName = $"{p}.Mode";
 }
 @functions {
-    private Microsoft.AspNetCore.Html.IHtmlContent Select(string name, int? selected, bool required, string empty)
+    // Kraj: izbira s seznama ali ročni vpis (nov kraj se ob shranjevanju doda med kraje).
+    private Microsoft.AspNetCore.Html.IHtmlContent Place(string field, string? value, bool required, string placeholder)
     {
-        var sb = new System.Text.StringBuilder();
-        sb.Append($"<select name=\"{name}\" class=\"form-select form-select-sm\"{(required ? " data-required" : "")}>");
-        sb.Append($"<option value=\"\">{System.Net.WebUtility.HtmlEncode(empty)}</option>");
-        foreach (var item in Model.Locations)
-        {
-            var sel = item.Value == selected?.ToString() ? " selected" : "";
-            sb.Append($"<option value=\"{item.Value}\"{sel}>{System.Net.WebUtility.HtmlEncode(item.Text)}</option>");
-        }
-        sb.Append("</select>");
-        return new Microsoft.AspNetCore.Html.HtmlString(sb.ToString());
+        var e = (Func<string?, string>)(x => System.Net.WebUtility.HtmlEncode(x ?? ""));
+        return new Microsoft.AspNetCore.Html.HtmlString(
+            $"<input name=\"{e(Model.Prefix + "." + field)}\" value=\"{e(value)}\" list=\"{e(ListId)}\" maxlength=\"100\" autocomplete=\"off\" " +
+            $"class=\"form-control form-control-sm\" placeholder=\"{e(placeholder)}\"{(required ? " data-required" : "")} />");
     }
+    private string ListId => "kraji-" + Model.Prefix.Replace('.', '-');
 }
 <div class="leg-form" data-leg="@p">
+    <datalist id="@ListId">
+        @foreach (var item in Model.Locations) { <option value="@item.Text"></option> }
+    </datalist>
     @if (!Model.External)
     {
         <div class="mb-2">
@@ -40,25 +40,28 @@
 
     <div class="mode-section" data-mode="Vozim">
         <div class="row g-2">
-            <div class="col-6"><label class="form-label small mb-0">Začetek poti (kraj pobiranja)</label>@Select($"{p}.StartLocationId", f.StartLocationId, true, "-- izberi --")</div>
-            <div class="col-6"><label class="form-label small mb-0">Cilj</label>@Select($"{p}.EndLocationId", f.EndLocationId, true, "-- izberi --")</div>
-            <div class="col-4"><label class="form-label small mb-0">Postanek 1</label>@Select($"{p}.Via1LocationId", f.Via1LocationId, false, "(brez)")</div>
-            <div class="col-4"><label class="form-label small mb-0">Postanek 2</label>@Select($"{p}.Via2LocationId", f.Via2LocationId, false, "(brez)")</div>
-            <div class="col-4"><label class="form-label small mb-0">Postanek 3</label>@Select($"{p}.Via3LocationId", f.Via3LocationId, false, "(brez)")</div>
-            <div class="col-6"><label class="form-label small mb-0">Ura odhoda</label><input type="datetime-local" name="@(p).Departure" value="@Dt(f.Departure)" class="form-control form-control-sm" /></div>
-            <div class="col-6"><label class="form-label small mb-0">Prosta mesta za potnike</label><input type="number" min="1" max="100" name="@(p).Seats" value="@f.Seats" class="form-control form-control-sm" /></div>
+            <div class="col-6"><label class="form-label small mb-0">Začetek poti (kraj pobiranja)</label>@Place("StartLocationName", f.StartLocationName, true, "vpiši ali izberi")</div>
+            <div class="col-6"><label class="form-label small mb-0">Cilj</label>@Place("EndLocationName", f.EndLocationName, true, "vpiši ali izberi")</div>
+            <div class="col-4"><label class="form-label small mb-0">Postanek 1</label>@Place("Via1LocationName", f.Via1LocationName, false, "(brez)")</div>
+            <div class="col-4"><label class="form-label small mb-0">Postanek 2</label>@Place("Via2LocationName", f.Via2LocationName, false, "(brez)")</div>
+            <div class="col-4"><label class="form-label small mb-0">Postanek 3</label>@Place("Via3LocationName", f.Via3LocationName, false, "(brez)")</div>
+            <div class="col-3"><label class="form-label small mb-0">Ura odhoda</label><input type="time" name="@(p).DepartureClock" value="@T(f.DepartureClock)" class="form-control form-control-sm" /></div>
+            <div class="col-5"><label class="form-label small mb-0">Datum (neobvezno)</label><input type="date" name="@(p).DepartureDate" value="@D(f.DepartureDate)" class="form-control form-control-sm" /></div>
+            <div class="col-4"><label class="form-label small mb-0">Prosta mesta</label><input type="number" min="1" max="100" name="@(p).Seats" value="@f.Seats" class="form-control form-control-sm" /></div>
         </div>
-        <div class="form-text">Potniki lahko vstopijo na začetku ali na postanku in izstopijo kasneje na poti.</div>
+        <div class="form-text">Potniki lahko vstopijo na začetku ali na postanku in izstopijo kasneje na poti. Kraj izberite s seznama ali ga vpišite; nov kraj se doda. Brez datuma velja dan dogodka.</div>
     </div>
 
     @if (!Model.External)
     {
         <div class="mode-section" data-mode="Potrebujem">
             <div class="row g-2">
-                <div class="col-6"><label class="form-label small mb-0">Od (kraj vstopa)</label>@Select($"{p}.FromLocationId", f.FromLocationId, true, "-- izberi --")</div>
-                <div class="col-6"><label class="form-label small mb-0">Do (kraj izstopa)</label>@Select($"{p}.ToLocationId", f.ToLocationId, true, "-- izberi --")</div>
-                <div class="col-12"><label class="form-label small mb-0">Želena ura odhoda (neobvezno)</label><input type="datetime-local" name="@(p).PreferredTime" value="@Dt(f.PreferredTime)" class="form-control form-control-sm" /></div>
+                <div class="col-6"><label class="form-label small mb-0">Od (kraj vstopa)</label>@Place("FromLocationName", f.FromLocationName, true, "vpiši ali izberi")</div>
+                <div class="col-6"><label class="form-label small mb-0">Do (kraj izstopa)</label>@Place("ToLocationName", f.ToLocationName, true, "vpiši ali izberi")</div>
+                <div class="col-4"><label class="form-label small mb-0">Želena ura odhoda</label><input type="time" name="@(p).PreferredClock" value="@T(f.PreferredClock)" class="form-control form-control-sm" /></div>
+                <div class="col-8"><label class="form-label small mb-0">Datum (neobvezno)</label><input type="date" name="@(p).PreferredDate" value="@D(f.PreferredDate)" class="form-control form-control-sm" /></div>
             </div>
+            <div class="form-text">Kraj izberite s seznama ali ga vpišite; nov kraj se doda. Brez datuma velja dan dogodka.</div>
         </div>
     }
 
