@@ -1,0 +1,23 @@
+@model MoveFormView
+<form method="post" asp-page="/Events/Details" asp-page-handler="Move" asp-route-id="@Model.EventId" class="d-flex gap-1 align-items-center">
+    <input type="hidden" name="requestId" value="@Model.Request.Id" />
+    <input type="hidden" name="locked" value="true" />
+    <select name="offerId" class="form-select form-select-sm" style="width:auto" onchange="this.form.submit()">
+        <option value="">premakni …</option>
+        @foreach (var o in Model.Offers.Where(o => o.Id != Model.Request.AssignedOfferId))
+        {
+            <option value="@o.Id">@(o.IsExternal ? o.ExternalName : o.Driver?.FullName)</option>
+        }
+        @if (Model.Request.AssignedOfferId is not null)
+        {
+            <option value="0">(odstrani iz vozila)</option>
+        }
+    </select>
+</form>
+@if (Model.Request.AssignmentLocked)
+{
+    <form method="post" asp-page="/Events/Details" asp-page-handler="Unlock" asp-route-id="@Model.EventId">
+        <input type="hidden" name="requestId" value="@Model.Request.Id" />
+        <button class="btn btn-sm btn-link p-0" title="Dovoli algoritmu premik">odkleni</button>
+    </form>
+}

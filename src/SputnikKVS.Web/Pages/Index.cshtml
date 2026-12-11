@@ -1,0 +1,26 @@
+@page
+@model IndexModel
+@{ ViewData["Title"] = "Dogodki"; }
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 m-0">Prihajajoči dogodki</h1>
+    @if (User.IsInRole(Roles.Admin))
+    {
+        <a asp-page="/Admin/EventEdit" class="btn btn-primary">Razpiši dogodek</a>
+    }
+</div>
+
+@if (Model.Upcoming.Count == 0)
+{
+    <p class="text-muted">Ni razpisanih dogodkov.</p>
+}
+else
+{
+    <partial name="_EventTable" model="Model.Upcoming" />
+}
+
+@if (Model.Past.Count > 0)
+{
+    <h2 class="h5 mt-5">Pretekli dogodki</h2>
+    <partial name="_EventTable" model="Model.Past" />
+}

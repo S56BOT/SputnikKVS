@@ -1,0 +1,52 @@
+@page "{id:int?}"
+@model SputnikKVS.Web.Pages.Admin.EventEditModel
+@{ ViewData["Title"] = Model.Id is null ? "Nov dogodek" : "Uredi dogodek"; }
+<h1 class="h3 mb-3">@ViewData["Title"]</h1>
+
+<form method="post" class="row g-3" style="max-width: 800px">
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <div class="col-12">
+        <label asp-for="Form.Name" class="form-label">Ime dogodka</label>
+        <input asp-for="Form.Name" class="form-control" />
+    </div>
+    <div class="col-12">
+        <label asp-for="Form.Description" class="form-label">Opis</label>
+        <textarea asp-for="Form.Description" class="form-control" rows="3"></textarea>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Form.LocationId" class="form-label">Kraj dogodka (cilj odhoda, začetek povratka)</label>
+        <select asp-for="Form.LocationId" asp-items="Model.Locations" class="form-select">
+            <option value="">-- izberi --</option>
+        </select>
+        <div class="form-text">Manjka kraj? Dodaj ga na strani <a asp-page="/Locations/Index">Kraji</a>.</div>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Form.TimeToleranceMinutes" class="form-label">Toleranca ure odhoda (min)</label>
+        <input asp-for="Form.TimeToleranceMinutes" class="form-control" />
+        <div class="form-text">Koliko lahko ura vozila odstopa od želene ure potnika.</div>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="Form.StartTime" class="form-label">Začetek</label>
+        <input asp-for="Form.StartTime" type="datetime-local" class="form-control" />
+    </div>
+    <div class="col-md-4">
+        <label asp-for="Form.EndTime" class="form-label">Konec</label>
+        <input asp-for="Form.EndTime" type="datetime-local" class="form-control" />
+    </div>
+    <div class="col-md-4">
+        <label asp-for="Form.RegistrationDeadline" class="form-label">Rok za prijavo (neobvezno)</label>
+        <input asp-for="Form.RegistrationDeadline" type="datetime-local" class="form-control" />
+    </div>
+    <div class="col-12 d-flex gap-2">
+        <button class="btn btn-primary">Shrani</button>
+        <a asp-page="/Index" class="btn btn-outline-secondary">Prekliči</a>
+    </div>
+</form>
+
+@if (Model.Id is not null)
+{
+    <form method="post" asp-page-handler="Delete" asp-route-id="@Model.Id" class="mt-5"
+          onsubmit="return confirm('Izbrišem dogodek z vsemi prijavami in prevozi?');">
+        <button class="btn btn-outline-danger">Izbriši dogodek</button>
+    </form>
+}

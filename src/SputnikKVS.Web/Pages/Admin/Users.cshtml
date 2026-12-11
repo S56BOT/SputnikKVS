@@ -1,0 +1,23 @@
+@page
+@model SputnikKVS.Web.Pages.Admin.UsersModel
+@{ ViewData["Title"] = "Uporabniki"; }
+<h1 class="h3 mb-3">Uporabniki</h1>
+<table class="table align-middle">
+    <thead><tr><th>Ime</th><th>E-pošta</th><th>Telefon</th><th>Vloga</th><th></th></tr></thead>
+    <tbody>
+        @foreach (var r in Model.Rows)
+        {
+            <tr>
+                <td>@r.User.FullName</td>
+                <td>@r.User.Email</td>
+                <td>@r.User.PhoneNumber</td>
+                <td>@(r.IsAdmin ? "administrator" : "uporabnik")</td>
+                <td>
+                    <form method="post" asp-page-handler="ToggleAdmin" asp-route-id="@r.User.Id">
+                        <button class="btn btn-sm btn-outline-secondary">@(r.IsAdmin ? "Odvzemi admin" : "Naredi admin")</button>
+                    </form>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

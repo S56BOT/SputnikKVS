@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SputnikKVS.Core/SputnikKVS.Core.csproj" />
+    <Project Path="src/SputnikKVS.Web/SputnikKVS.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SputnikKVS.Tests/SputnikKVS.Tests.csproj" />
+  </Folder>
+</Solution>

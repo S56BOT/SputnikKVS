@@ -1,0 +1,34 @@
+@model List<IndexModel.Row>
+<table class="table table-hover align-middle">
+    <thead>
+        <tr><th>Dogodek</th><th>Kraj</th><th>Začetek</th><th>Konec</th><th>Udeleženci</th><th>Moj prevoz</th></tr>
+    </thead>
+    <tbody>
+        @foreach (var r in Model)
+        {
+            <tr>
+                <td><a asp-page="/Events/Details" asp-route-id="@r.Event.Id">@r.Event.Name</a></td>
+                <td>@r.Event.Location.Name</td>
+                <td>@r.Event.StartTime.ToString("ddd d. M. yyyy HH:mm")</td>
+                <td>@r.Event.EndTime.ToString("ddd d. M. HH:mm")</td>
+                <td>
+                    @r.Attendees
+                    @if (r.Unassigned > 0)
+                    {
+                        <span class="badge bg-danger" title="Potniki brez prevoza">@r.Unassigned brez prevoza</span>
+                    }
+                </td>
+                <td>
+                    @if (r.Mine is null)
+                    {
+                        <span class="text-muted">ni prijave</span>
+                    }
+                    else
+                    {
+                        <span>@r.Mine.OutboundMode.ToString().ToLower() / @r.Mine.ReturnMode.ToString().ToLower()</span>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
