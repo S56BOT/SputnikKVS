@@ -1,0 +1,31 @@
+@page "/o-aplikaciji"
+@using SputnikKVS.Web.Services
+@{ ViewData["Title"] = "O aplikaciji"; }
+<h1 class="h4">O aplikaciji @OAplikaciji.Ime</h1>
+<ul class="nav nav-tabs mb-3" role="tablist">
+    <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#navodila" type="button">Navodila</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#pravno" type="button">Pravni poduk</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#spremembe" type="button">Spremembe</button></li>
+</ul>
+<div class="tab-content" style="max-width: 900px">
+    <div class="tab-pane fade show active" id="navodila">
+        <h2 class="h6">Prijava na dogodek</h2>
+        <p>Na strani dogodka za <b>odhod</b> in <b>povratek</b> posebej izberite: <i>vozim</i> (pot, ura odhoda, prosta mesta), <i>potrebujem prevoz</i> (od–do, želena ura), <i>uredim sam</i> ali <i>še ne vem</i>. Smeri sta neodvisni: pripeljete se lahko z enim voznikom in vrnete z drugim.</p>
+        <h2 class="h6">Razporeditev</h2>
+        <p>Program ob vsaki spremembi sam razporedi potnike v vozila. Potnik gre v vozilo, če je njegov kraj vstopa na poti vozila pred krajem izstopa in je želena ura znotraj tolerance dogodka. Pri povratku ima prednost isti voznik kot pri odhodu. V kartici <i>Moj prevoz</i> vidite voznika, telefon, uro in sopotnike.</p>
+        <h2 class="h6">Opozorila</h2>
+        <p>Rdeče so navedeni vsi, ki bi ostali doma ali na dogodku, z razlogom (ni vozila na relaciji ali so vozila polna), in vsi, ki imajo urejen odhod, povratka pa ne.</p>
+        <h2 class="h6">Skrbnik</h2>
+        <p>Razpiše dogodek, doda zunanji prevoz (avtobus, kombi), potnika ročno premakne v drugo vozilo (razporeditev se zaklene) in pregleda dnevnik sprememb. Vloge dodelijo AD skupine (stran <a href="skupine">Moje skupine</a>).</p>
+    </div>
+    <div class="tab-pane fade" id="pravno">
+        <p>@PravnoObvestilo.Splet</p>
+    </div>
+    <div class="tab-pane fade" id="spremembe">
+        <h2 class="h6">0.1.0</h2>
+        <ul>
+            <li>Dogodki, prijava za odhod in povratek, zunanji prevozi, samodejna razporeditev in opozorila.</li>
+            <li>Prijava z Windows računom ali geslom domene, vloge iz AD skupin, dnevnik sprememb.</li>
+        </ul>
+    </div>
+</div>

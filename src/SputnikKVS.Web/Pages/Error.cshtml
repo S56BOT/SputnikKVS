@@ -1,0 +1,11 @@
+@page
+@model ErrorModel
+@{
+    ViewData["Title"] = "Napaka";
+}
+<h1 class="text-danger">Napaka</h1>
+<p>Pri obdelavi zahteve je prišlo do napake.</p>
+@if (Model.ShowRequestId)
+{
+    <p><strong>ID zahteve:</strong> <code>@Model.RequestId</code></p>
+}

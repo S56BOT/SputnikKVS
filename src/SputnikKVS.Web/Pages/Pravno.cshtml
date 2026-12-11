@@ -1,0 +1,13 @@
+@page "/pravno"
+@model PravnoModel
+@using SputnikKVS.Web.Services
+@{ ViewData["Title"] = "Pravno obvestilo"; }
+<div class="card card-body" style="max-width: 860px">
+    <h1 class="h4">Pravno obvestilo</h1>
+    <p>@PravnoObvestilo.Splet</p>
+    <p class="fw-semibold">@PravnoObvestilo.Soglasje</p>
+    <form method="post">
+        <input type="hidden" asp-for="ReturnUrl" />
+        <button class="btn btn-primary">Prebral(a) sem in se strinjam</button>
+    </form>
+</div>

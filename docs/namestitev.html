@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Namestitev Sputnik KVS v0.1.0</title>
+<meta name="claude:search" content="Namestitveni postopek aplikacije za prevoze na dogodke: SQL skripte za bazo, objava na strežniku, AD skupina in DNS, skripte PowerShell za IIS in https ter ploščica na vstopnem portalu. Vsak korak ima gumb Kopiraj, povezavo na datoteko v GitHubu in kljukico opravljeno, ki si jo zapomni brskalnik.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f7fa,#0c1220);--card:light-dark(#fff,#141c2e);--ink:light-dark(#152033,#e6ecf5);--mut:light-dark(#5b6678,#9aa7bb);--rule:light-dark(#e1e5ec,#243049);--navy:#0f2047;--acc:#e11d5c;--code:light-dark(#0f2047,#0a1330)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Arial,sans-serif;overflow-x:clip}
+a{color:light-dark(#1f4e79,#8cc0ee)}
+header{background:var(--navy);color:#fff;padding:clamp(28px,4vw,56px) max(5vw,16px) clamp(24px,3vw,40px)}
+.hw{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px;align-items:center}
+h1{font-size:clamp(32px,4.6vw,52px);line-height:1.05;margin:0 0 12px;letter-spacing:-.02em;text-wrap:balance}
+.lede{margin:0 0 18px;color:#c9d3e6;max-width:60ch}
+nav{display:flex;flex-wrap:wrap;gap:10px}
+nav a{color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.35);border-radius:99px;padding:8px 16px;font-size:15px;white-space:nowrap}
+nav a:hover{background:rgba(255,255,255,.1)}
+.nap{background:rgba(255,255,255,.07);border-radius:12px;padding:22px 24px}
+.nap b{font-size:clamp(36px,4vw,52px);line-height:1;font-variant-numeric:tabular-nums}
+.nap span{color:#c9d3e6;margin-left:8px}
+.trak{height:8px;border-radius:99px;background:rgba(255,255,255,.18);margin-top:14px;overflow:hidden}.trak i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+.nap button{margin-top:12px;background:none;border:0;color:#c9d3e6;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;padding:0}
+main{max-width:1000px;margin:0 auto;padding:12px max(4vw,16px) 60px}
+.raz{margin-top:38px}
+h2{font-size:28px;margin:0 0 4px}
+.rop{color:var(--mut);margin:0 0 16px}
+.kor{background:var(--card);border:1px solid var(--rule);border-radius:12px;margin:0 0 16px;overflow:hidden}
+.kor.ok{opacity:.72}
+.kg{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:start;padding:16px 18px}
+.kk{display:flex;align-items:center;gap:8px;cursor:pointer;padding-top:2px}
+.kk input{width:24px;height:24px;accent-color:#2e9e5b;cursor:pointer}
+.st{font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums;width:1.6em}
+h3{margin:0 0 2px;font-size:20px;line-height:1.25}
+.kt p{margin:0;color:var(--mut)}
+.kb{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.kop,.gh{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:8px 16px;border-radius:8px;font:inherit;font-size:15px;cursor:pointer;white-space:nowrap;text-decoration:none}
+.kop{background:var(--acc);color:#fff;border:0}.kop:hover{filter:brightness(1.08)}
+.kop.ja{background:#2e9e5b}
+.gh{background:var(--card);color:var(--ink);border:1px solid var(--rule)}.gh:hover{border-color:var(--mut)}
+.kop:focus-visible,.gh:focus-visible,nav a:focus-visible{outline:3px solid #7fb6e8;outline-offset:2px}
+pre{margin:0;background:var(--code);color:#e8eef8;padding:16px 20px;overflow:auto;font:13.5px/1.6 Consolas,"Cascadia Mono",monospace;max-height:220px}
+pre.visok{max-height:380px}
+code{overflow-wrap:anywhere}
+.op{margin:0;padding:12px 20px;color:var(--mut);font-size:14px;border-top:1px solid var(--rule)}
+.op code,.kt code{background:light-dark(#eef2f8,#1b2640);padding:1px 5px;border-radius:4px;font-size:13px}
+footer{max-width:1000px;margin:0 auto;padding:0 max(4vw,16px) 40px;color:var(--mut);font-size:13px}
+@media(max-width:760px){.hw{grid-template-columns:1fr}.kg{grid-template-columns:auto minmax(0,1fr)}.kb{grid-column:1/-1;justify-content:flex-start}}
+html{scroll-padding-top:16px}
+</style>
+</head>
+<body>
+<header><div class="hw">
+  <div>
+    <h1>Namestitev Sputnik KVS v0.1.0</h1>
+    <p class="lede">Koraki po vrsti, vsak s kopiranjem v SSMS ali PowerShell. Odkljukani koraki se zapomnijo v tem brskalniku.</p>
+    <nav><a href="#sql">SQL Server</a><a href="#lora">Strežnik lora</a><a href="#ad">AD in DNS</a><a href="#iis-raz">IIS in https</a><a href="#apl">Sputnik KVS</a><a href="#portal">Portal KVS</a></nav>
+  </div>
+  <div class="nap"><b id="st">0/13</b><span>korakov opravljenih</span><div class="trak"><i id="tr"></i></div><button type="button" id="pon">Počisti kljukice</button></div>
+</div></header>
+<main>
+<section class="raz" id="sql"><h2>SQL Server</h2><p class="rop">SSMS, povezava na SQLSRV\KVSSQL kot skrbnik SQL (sysadmin). Vsako skripto prilepite v novo okno (New Query) in zaženite s F5.</p><article class="kor" data-id="b00"><div class="kg"><label class="kk"><input type="checkbox" data-k="b00"><span class="st">1</span></label><div class="kt"><h3>00_baza.sql – nova baza SputnikKVS</h3><p>Ustvari bazo SputnikKVS v privzetih mapah instance (READ_COMMITTED_SNAPSHOT). Varno za ponovni zagon.</p></div><div class="kb"><button type="button" class="kop"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Kopiraj</span></button><a class="gh" href="https://github.com/S56BOT/SputnikKVS/blob/main/sql/00_baza.sql" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>00_baza.sql</a></div></div><pre class=""><code>/* =====================================================================
+   Sputnik KVS – nova baza SputnikKVS na SQLSRV\KVSSQL
+   Zažene skrbnik SQL v SSMS (povezan na SQLSRV\KVSSQL). Varno za ponovni zagon.
+   Datoteke baze gredo v privzete mape instance. Nato 01_shema.sql.
+   ===================================================================== */
+USE master;
+GO
+IF DB_ID(N&#x27;SputnikKVS&#x27;) IS NULL
+BEGIN
+    CREATE DATABASE SputnikKVS;
+    ALTER DATABASE SputnikKVS SET RECOVERY FULL;
+    ALTER DATABASE SputnikKVS SET READ_COMMITTED_SNAPSHOT ON;
+    PRINT &#x27;Baza SputnikKVS je ustvarjena.&#x27;;
+END
+ELSE PRINT &#x27;Baza SputnikKVS že obstaja.&#x27;;
+GO</code></pre></article><article class="kor" data-id="b01"><div class="kg"><label class="kk"><input type="checkbox" data-k="b01"><span class="st">2</span></label><div class="kt"><h3>01_shema.sql – tabele in pravice</h3><p>Tabele (uporabniki, kraji, dogodki, udeležba, vozila s postanki, potrebe po prevozu, dnevnik sprememb) iz EF migracij; pravice za KVS\LORA$ (brez UPDATE/DELETE na AuditLogs). Varno za ponovni zagon.</p></div><div class="kb"><button type="button" class="kop"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Kopiraj</span></button><a class="gh" href="https://github.com/S56BOT/SputnikKVS/blob/main/sql/01_shema.sql" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>01_shema.sql</a></div></div><pre class="visok"><code>/* =====================================================================
+   Sputnik KVS – shema baze SputnikKVS in pravice za KVS\LORA$
+   SQL Server 2016+. Predpogoj: 00_baza.sql.
+   Zažene skrbnik SQL v SSMS na SQLSRV\KVSSQL. Skripto je mogoče pognati večkrat
+   (EF migracije, izvede samo tiste, ki še niso v __EFMigrationsHistory).
+   Ponovno generiranje: dotnet ef migrations script --idempotent
+   ===================================================================== */
+USE SputnikKVS;
+GO
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_NULLS ON;
+GO
+
+-- Zaščita: shema prototipa (ASP.NET Identity) ni združljiva. Najprej 02_pocisti_staro_shemo.sql.
+DECLARE @prototip int = 0;
+IF OBJECT_ID(N&#x27;dbo.AspNetUsers&#x27;) IS NOT NULL SET @prototip = 1;
+IF @prototip = 1
+BEGIN
+    RAISERROR(N&#x27;V bazi je shema prototipa (20261211173816_Initial). Zaženite 02_pocisti_staro_shemo.sql, nato ponovno to skripto.&#x27;, 16, 1);
+    SET NOEXEC ON;
+END;
+GO
+
+IF OBJECT_ID(N&#x27;[__EFMigrationsHistory]&#x27;) IS NULL
+BEGIN
+    CREATE TABLE [__EFMigrationsHistory] (
+        [MigrationId] nvarchar(150) NOT NULL,
+        [ProductVersion] nvarchar(32) NOT NULL,
+        CONSTRAINT [PK___EFMigrationsHistory] PRIMARY KEY ([MigrationId])
+    );
+END;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N&#x27;20261211204917_Initial&#x27;
+)
+BEGIN
+    CREATE TABLE [AuditLogs] (
+        [Id] bigint NOT NULL IDENTITY,
+        [Timestamp] datetime2 NOT NULL,
+        [UserName] nvarchar(256) NOT NULL,
+        [Action] nvarchar(100) NOT NULL,
+        [Entity] nvarchar(100) NOT NULL,
+        [EntityId] nvarchar(100) NULL,
+        [EventId] int NULL,
+        [OldValue] nvarchar(max) NULL,
+        [NewValue] nvarchar(max) NULL,
+        CONSTRAINT [PK_AuditLogs] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N&#x27;20261211204917_Initial&#x27;
+)
+BEGIN
+    CREATE TABLE [Locations] (
+        [Id] int NOT NULL IDENTITY,
+        [Name] nvarchar(100) NOT NULL,
+        CONSTRAINT [PK_Locations] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N&#x27;20261211204917_Initial&#x27;
+)
+BEGIN
+    CREATE TABLE [Users] (
+        [Id] nvarchar(256) NOT NULL,
+        [FullName] nvarchar(200) NOT NULL,
+        [Email] nvarchar(256) NULL,
+        [PhoneNumber] nvarchar(50) NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [LastLoginAt] datetime2 NULL,
+        [PravnoPotrjeno] nvarchar(20) NULL,
+        [PravnoPotrjenoAt] datetime2 NULL,
+        CONSTRAINT [PK_Users] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N&#x27;20261211204917_Initial&#x27;
+)
+BEGIN
+    CREATE TABLE [Events] (
+        [Id] int NOT NULL IDENTITY,
+        [Name] nvarchar(200) NOT NULL,
+        [Description] nvarchar(4000) NULL,
+        [LocationId] int NOT NULL,
+        [StartTime] datetime2 NOT NULL,
+        [EndTime] datetime2 NOT NULL,
+        [RegistrationDeadline] datetime2 NULL,
+        [TimeToleranceMinutes] int NOT NULL,
+        CONSTRAINT [PK_Events] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_Events_Locations_LocationId] FOREIGN KEY ([LocationId]) REFERENCES [Locations] ([Id]) ON DELETE NO ACTION
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N&#x27;20261211204917_Initial&#x27;
+)
+BEGIN
+    CREATE TABLE [Participations] (
+        [Id] int NOT NULL IDENTITY,
+        [EventId] int NOT NULL,
+        [UserId] nvarchar(256) NOT NULL,
+        [OutboundMode] int NOT NULL,
+        [ReturnMode] int NOT NULL,
+        CONSTRAINT [PK_Participations] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_Participations_Events_EventId] FOREIGN KEY ([EventId]) REFERENCES [Events] ([Id]) ON DELETE CASCADE,
+        CONSTRAINT [FK_Participations_Users_UserId] FOREIGN KEY ([UserId]) REFERENCES [Users] ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N&#x27;20261211204917_Initial&#x27;
+)
+BEGIN
+    CREATE TABLE [RideOffers] (
+        [Id] int NOT NULL IDENTITY,
+        [EventId] int NOT NULL,
+        [Leg] int NOT NULL,
+        [DriverUserId] nvarchar(256) NULL,
+        [ExternalName] nvarchar(200) NULL,
+        [ExternalContact] nvarchar(100) NULL,
+        [Seats] int NOT NULL,
+        [Departure] datetime2 NOT NULL,
+        [Notes] nvarchar(1000) NULL,
+        CONSTRAINT [PK_RideOffers] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_RideOffers_Events_EventId] FOREIGN KEY ([EventId]) REFERENCES [Events] ([Id]) ON DELETE CASCADE,
+        CONSTRAINT [FK_RideOffers_Users_DriverUserId] FOREIGN KEY ([DriverUserId]) REFERENCES [Users] ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N&#x27;20261211204917_Initial&#x27;
+)
+BEGIN
+    CREATE TABLE [RideOfferStops] (
+        [Id] int NOT NULL IDENTITY,
+        [RideOfferId] int NOT NULL,
+        [Order] int NOT NULL,
+        [LocationId] int NOT NULL,
+        CONSTRAINT [PK_RideOfferStops] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_RideOfferStops_Locations_LocationId] FOREIGN KEY ([LocationId]) REFERENCES [Locations] ([Id]) ON DELETE NO ACTION,
+        CONSTRAINT [FK_RideOfferStops_RideOffers_RideOfferId] FOREIGN KEY ([RideOfferId]) REFERENCES [RideOffers] ([Id]) ON DELETE CASCADE
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N&#x27;20261211204917_Initial&#x27;
+)
+BEGIN
+    CREATE TABLE [RideRequests] (
+        [Id] int NOT NULL IDENTITY,
+        [EventId] int NOT NULL,
+        [Leg] int NOT NULL,
+        [UserId] nvarchar(256) NOT NULL,
+        [FromLocationId] int NOT NULL,
+        [ToLocationId] int NOT NULL,
+        [PreferredTime] datetime2 NULL,
+        [Notes] nvarchar(1000) NULL,
+        [AssignedOfferId] int NULL,
+        [AssignmentLocked] bit NOT NULL,
+        CONSTRAINT [PK_RideRequests] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_RideRequests_Events_EventId] FOREIGN KEY ([EventId]) REFERENCES [Events] ([Id]) ON DELETE CASCADE,
+        CONSTRAINT [FK_RideRequests_Locations_FromLocationId] FOREIGN KEY ([FromLocationId]) REFERENCES [Locations] ([Id]) ON DELETE NO ACTION,
+        CONSTRAINT [FK_RideRequests_Locations_ToLocationId] FOREIGN KEY ([ToLocationId]) REFERENCES [Locations] ([Id]) ON DELETE NO ACTION,
+        CONSTRAINT [FK_RideRequests_RideOffers_AssignedOfferId] FOREIGN KEY ([AssignedOfferId]) REFERENCES [RideOffers] ([Id]),
+        CONSTRAINT [FK_RideRequests_Users_UserId] FOREIGN KEY ([UserId]) REFERENCES [Users] ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N&#x27;20261211204917_Initial&#x27;
+)
+BEGIN
+    CREATE INDEX [IX_AuditLogs_EventId] ON [AuditLogs] ([EventId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N&#x27;20261211204917_Initial&#x27;
+)
+BEGIN
+    CREATE INDEX [IX_AuditLogs_Timestamp] ON [AuditLogs] ([Timestamp]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N&#x27;20261211204917_Initial&#x27;
+)
+BEGIN
+    CREATE INDEX [IX_Events_LocationId] ON [Events] ([LocationId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N&#x27;20261211204917_Initial&#x27;
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Locations_Name] ON [Locations] ([Name]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N&#x27;20261211204917_Initial&#x27;
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Participations_EventId_UserId] ON [Participations] ([EventId], [UserId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N&#x27;20261211204917_Initial&#x27;
+)
+BEGIN
+    CREATE INDEX [IX_Participations_UserId] ON [Participations] ([UserId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N&#x27;20261211204917_Initial&#x27;
+)
+BEGIN
+    CREATE INDEX [IX_RideOffers_DriverUserId] ON [RideOffers] ([DriverUserId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N&#x27;20261211204917_Initial&#x27;
+)
+BEGIN
+    CREATE INDEX [IX_RideOffers_EventId] ON [RideOffers] ([EventId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N&#x27;20261211204917_Initial&#x27;
+)
+BEGIN
+    CREATE INDEX [IX_RideOfferStops_LocationId] ON [RideOfferStops] ([LocationId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N&#x27;20261211204917_Initial&#x27;
+)
+BEGIN
+    CREATE INDEX [IX_RideOfferStops_RideOfferId] ON [RideOfferStops] ([RideOfferId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N&#x27;20261211204917_Initial&#x27;
+)
+BEGIN
+    CREATE INDEX [IX_RideRequests_AssignedOfferId] ON [RideRequests] ([AssignedOfferId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N&#x27;20261211204917_Initial&#x27;
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_RideRequests_EventId_Leg_UserId] ON [RideRequests] ([EventId], [Leg], [UserId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N&#x27;20261211204917_Initial&#x27;
+)
+BEGIN
+    CREATE INDEX [IX_RideRequests_FromLocationId] ON [RideRequests] ([FromLocationId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N&#x27;20261211204917_Initial&#x27;
+)
+BEGIN
+    CREATE INDEX [IX_RideRequests_ToLocationId] ON [RideRequests] ([ToLocationId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N&#x27;20261211204917_Initial&#x27;
+)
+BEGIN
+    CREATE INDEX [IX_RideRequests_UserId] ON [RideRequests] ([UserId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N&#x27;20261211204917_Initial&#x27;
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N&#x27;20261211204917_Initial&#x27;, N&#x27;10.0.16&#x27;);
+END;
+
+COMMIT;
+GO
+
+/* ---------- Pravice za aplikacijo (app pool na lora = račun računalnika KVS\LORA$) ---------- */
+IF NOT EXISTS (SELECT 1 FROM sys.server_principals WHERE name = N&#x27;KVS\LORA$&#x27;)
+    CREATE LOGIN [KVS\LORA$] FROM WINDOWS;
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = N&#x27;KVS\LORA$&#x27;)
+    CREATE USER [KVS\LORA$] FOR LOGIN [KVS\LORA$];
+GO
+-- Aplikacija bere in piše v shemi dbo; DDL pravic nima (shemo spreminja samo ta skripta).
+GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::dbo TO [KVS\LORA$];
+-- Dnevnik sprememb je samo za dodajanje.
+DENY UPDATE, DELETE ON dbo.AuditLogs TO [KVS\LORA$];
+GO
+IF OBJECT_ID(N&#x27;dbo.AuditLogs&#x27;) IS NOT NULL
+    PRINT &#x27;Shema SputnikKVS in pravice za KVS\LORA$ so pripravljene.&#x27;;
+ELSE
+    RAISERROR(N&#x27;Shema NI pripravljena (ni tabele AuditLogs). Preverite napake zgoraj.&#x27;, 16, 1);
+GO
+SET NOEXEC OFF;</code></pre><p class="op">Na koncu mora pisati »Shema SputnikKVS in pravice za KVS\LORA$ so pripravljene.« Napaka »There is already an object named 'Locations'« ali »V bazi je shema prototipa« pomeni, da je bila prej zagnana skripta iz prejšnje verzije (deploy/sql/01_shema.sql): naredite naslednji korak.</p></article><article class="kor" data-id="b02"><div class="kg"><label class="kk"><input type="checkbox" data-k="b02"><span class="st">3</span></label><div class="kt"><h3>02_pocisti_staro_shemo.sql – samo po napaki v koraku 2</h3><p>Odstrani tabele prototipa (AspNet*, Locations, Events …), če je v bazi migracija 20261211173816_Initial in tabela Events nima podatkov. Nato ponovno zaženite 01_shema.sql. Brez stare sheme se skripta ustavi z obvestilom in ne spremeni ničesar.</p></div><div class="kb"><button type="button" class="kop"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Kopiraj</span></button><a class="gh" href="https://github.com/S56BOT/SputnikKVS/blob/main/sql/02_pocisti_staro_shemo.sql" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>02_pocisti_staro_shemo.sql</a></div></div><pre class=""><code>/* =====================================================================
+   Sputnik KVS – odstrani shemo prototipa (migracija 20261211173816_Initial)
+   Samo, če je bil pred 01_shema.sql zagnan stari deploy/sql/01_shema.sql
+   (napaka »There is already an object named &#x27;Locations&#x27;«).
+   Zaženite v SSMS na SQLSRV\KVSSQL, nato ponovno 01_shema.sql.
+   Skript se ustavi, če v bazi ni stare migracije ali so v njej dogodki.
+   ===================================================================== */
+USE SputnikKVS;
+SET NOCOUNT ON;
+SET XACT_ABORT ON;
+
+IF OBJECT_ID(N&#x27;dbo.__EFMigrationsHistory&#x27;) IS NULL
+   OR NOT EXISTS (SELECT 1 FROM dbo.__EFMigrationsHistory WHERE MigrationId = N&#x27;20261211173816_Initial&#x27;)
+BEGIN
+    RAISERROR(N&#x27;Stare sheme ni (ni migracije 20261211173816_Initial). Ni kaj počistiti.&#x27;, 16, 1);
+    RETURN;
+END;
+
+IF OBJECT_ID(N&#x27;dbo.Events&#x27;) IS NOT NULL AND EXISTS (SELECT 1 FROM dbo.Events)
+BEGIN
+    RAISERROR(N&#x27;V tabeli Events so podatki. Skript se ne izvede.&#x27;, 16, 1);
+    RETURN;
+END;
+
+BEGIN TRAN;
+
+DECLARE @sql nvarchar(max) = N&#x27;&#x27;;
+
+-- tuji ključi tabel aplikacije
+SELECT @sql += N&#x27;ALTER TABLE &#x27; + QUOTENAME(SCHEMA_NAME(t.schema_id)) + N&#x27;.&#x27; + QUOTENAME(t.name)
+             + N&#x27; DROP CONSTRAINT &#x27; + QUOTENAME(fk.name) + N&#x27;;&#x27; + CHAR(10)
+FROM sys.foreign_keys fk
+JOIN sys.tables t ON t.object_id = fk.parent_object_id
+WHERE t.schema_id = SCHEMA_ID(N&#x27;dbo&#x27;)
+  AND t.name IN (N&#x27;AspNetRoleClaims&#x27;, N&#x27;AspNetUserClaims&#x27;, N&#x27;AspNetUserLogins&#x27;, N&#x27;AspNetUserRoles&#x27;,
+                 N&#x27;AspNetUserTokens&#x27;, N&#x27;AspNetRoles&#x27;, N&#x27;AspNetUsers&#x27;, N&#x27;Locations&#x27;, N&#x27;Events&#x27;,
+                 N&#x27;Participations&#x27;, N&#x27;RideOffers&#x27;, N&#x27;RideOfferStops&#x27;, N&#x27;RideRequests&#x27;,
+                 N&#x27;Users&#x27;, N&#x27;AuditLogs&#x27;, N&#x27;__EFMigrationsHistory&#x27;);
+
+-- tabele
+SELECT @sql += N&#x27;DROP TABLE &#x27; + QUOTENAME(SCHEMA_NAME(t.schema_id)) + N&#x27;.&#x27; + QUOTENAME(t.name) + N&#x27;;&#x27; + CHAR(10)
+FROM sys.tables t
+WHERE t.schema_id = SCHEMA_ID(N&#x27;dbo&#x27;)
+  AND t.name IN (N&#x27;AspNetRoleClaims&#x27;, N&#x27;AspNetUserClaims&#x27;, N&#x27;AspNetUserLogins&#x27;, N&#x27;AspNetUserRoles&#x27;,
+                 N&#x27;AspNetUserTokens&#x27;, N&#x27;AspNetRoles&#x27;, N&#x27;AspNetUsers&#x27;, N&#x27;Locations&#x27;, N&#x27;Events&#x27;,
+                 N&#x27;Participations&#x27;, N&#x27;RideOffers&#x27;, N&#x27;RideOfferStops&#x27;, N&#x27;RideRequests&#x27;,
+                 N&#x27;Users&#x27;, N&#x27;AuditLogs&#x27;, N&#x27;__EFMigrationsHistory&#x27;);
+
+EXEC sys.sp_executesql @sql;
+
+COMMIT;
+
+PRINT N&#x27;Stara shema odstranjena. Zdaj ponovno zaženite 01_shema.sql.&#x27;;</code></pre></article></section><section class="raz" id="lora"><h2>Strežnik lora: prenos</h2><p class="rop">PowerShell kot skrbnik na lora. .NET 10 SDK in ASP.NET Core Hosting Bundle sta že nameščena (enako kot za ostale aplikacije KVS).</p><article class="kor" data-id="obj"><div class="kg"><label class="kk"><input type="checkbox" data-k="obj"><span class="st">4</span></label><div class="kt"><h3>Prvi prenos in objava</h3><p>Klonira S56BOT/SputnikKVS v C:\Projekti\SputnikKVS, ustvari appsettings.Production.json (SQLSRV\KVSSQL, prijava Windows, KVS\SPUTNIK_Skrbniki) in objavi v C:\inetpub\SputnikKVS.</p></div><div class="kb"><button type="button" class="kop"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Kopiraj</span></button><a class="gh" href="https://github.com/S56BOT/SputnikKVS/blob/main/objavi.ps1" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>objavi.ps1</a></div></div><pre class=""><code>git clone https://github.com/S56BOT/SputnikKVS.git C:\Projekti\SputnikKVS
+powershell -ExecutionPolicy Bypass -File C:\Projekti\SputnikKVS\objavi.ps1</code></pre></article></section><section class="raz" id="ad"><h2>AD in DNS</h2><p class="rop">PowerShell kot skrbnik domene na domenskem kontrolerju ali računalniku z RSAT (modula ActiveDirectory in DnsServer). Skripto zaženete iz klona na lori (korak 3) prek \\lora\c$.</p><article class="kor" data-id="ad"><div class="kg"><label class="kk"><input type="checkbox" data-k="ad"><span class="st">5</span></label><div class="kt"><h3>Skupina SPUTNIK_Skrbniki in DNS sputnik</h3><p>Ustvari skupino KVS\SPUTNIK_Skrbniki, doda skrbnike, CNAME sputnik → lora.kvs.local in SPN za Kerberos. Varno za ponovni zagon.</p></div><div class="kb"><button type="button" class="kop"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Kopiraj</span></button><a class="gh" href="https://github.com/S56BOT/SputnikKVS/blob/main/nastavi-ad-dns.ps1" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>nastavi-ad-dns.ps1</a></div></div><pre class=""><code>powershell -ExecutionPolicy Bypass -File \\lora\c$\Projekti\SputnikKVS\nastavi-ad-dns.ps1 -Skrbniki borut.hocevar -SPN</code></pre><p class="op">Vlogo <b>Uporabnik</b> dobijo vsi iz <code>KVS\Domain Users</code>, vlogo <b>Skrbnik</b> člani <code>KVS\SPUTNIK_Skrbniki</code> (razdelek <code>"Vloge"</code> v appsettings.Production.json). Aplikacija preverja skupino po imenu <code>KVS\SamAccountName</code>: pri preimenovanju v ADUC popravite tudi pre-Windows 2000 ime. Člani dobijo skupino ob naslednji prijavi v Windows (odjava/prijava ali <code>klist purge</code>).</p></article></section><section class="raz" id="iis-raz"><h2>Strežnik lora: IIS in https</h2><p class="rop">PowerShell kot skrbnik na lora.</p><article class="kor" data-id="iis"><div class="kg"><label class="kk"><input type="checkbox" data-k="iis"><span class="st">6</span></label><div class="kt"><h3>IIS: app pool, stran, https 8461</h3><p>App pool SputnikKVS (No Managed Code, KVS\LORA$, AlwaysRunning), stran na https://lora:8461 s certifikatom *.kvs.local, prijava (nastavi-prijavo.ps1, privzeto Windows), požarni zid.</p></div><div class="kb"><button type="button" class="kop"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Kopiraj</span></button><a class="gh" href="https://github.com/S56BOT/SputnikKVS/blob/main/nastavi-iis.ps1" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>nastavi-iis.ps1</a></div></div><pre class=""><code>powershell -ExecutionPolicy Bypass -File C:\Projekti\SputnikKVS\nastavi-iis.ps1</code></pre><p class="op">Če so vrata 8461 zasedena, skripta izpiše prva prosta; zaženite znova z <code>-Port &lt;vrata&gt;</code>.</p></article><article class="kor" data-id="https"><div class="kg"><label class="kk"><input type="checkbox" data-k="https"><span class="st">7</span></label><div class="kt"><h3>https://sputnik.kvs.local</h3><p>Dodatna vezava 443 z imenom gostitelja in SNI, skupni certifikat *.kvs.local.</p></div><div class="kb"><button type="button" class="kop"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Kopiraj</span></button><a class="gh" href="https://github.com/S56BOT/SputnikKVS/blob/main/nastavi-https.ps1" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>nastavi-https.ps1</a></div></div><pre class=""><code>powershell -ExecutionPolicy Bypass -File C:\Projekti\SputnikKVS\nastavi-https.ps1</code></pre></article><article class="kor" data-id="zdr"><div class="kg"><label class="kk"><input type="checkbox" data-k="zdr"><span class="st">8</span></label><div class="kt"><h3>Preizkus</h3><p>Obe morata vrniti »OK«. Nato odprite https://sputnik.kvs.local.</p></div><div class="kb"><button type="button" class="kop"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Kopiraj</span></button></div></div><pre class=""><code>Invoke-WebRequest https://lora:8461/zdravje -UseBasicParsing | Select-Object -Expand Content
+Invoke-WebRequest https://sputnik.kvs.local/zdravje -UseBasicParsing | Select-Object -Expand Content</code></pre><p class="op">HTTP 500.30: preverite <code>appsettings.Production.json</code> in Event Viewer → Application. »Login failed for user KVS\LORA$«: 01_shema.sql ni bil zagnan. Če brskalnik vpraša za geslo, <code>https://*.kvs.local</code> ni v Local intranet (GPO Site to Zone Assignment List). Prijavo z obrazcem namesto Windows vklopite z <code>nastavi-prijavo.ps1 -Nacin Obrazec</code>.</p></article></section><section class="raz" id="apl"><h2>Sputnik KVS</h2><p class="rop">Brskalnik na https://sputnik.kvs.local.</p><article class="kor" data-id="prva"><div class="kg"><label class="kk"><input type="checkbox" data-k="prva"><span class="st">9</span></label><div class="kt"><h3>Prva prijava</h3><p>Potrdite pravno obvestilo. Na strani Moje skupine (klik na ime zgoraj desno) mora pisati vloga Skrbnik; v meniju sta Nov dogodek in Dnevnik.</p></div><div class="kb"></div></div></article><article class="kor" data-id="kraji"><div class="kg"><label class="kk"><input type="checkbox" data-k="kraji"><span class="st">10</span></label><div class="kt"><h3>Kraji in prvi dogodek</h3><p>Kraji → dodajte kraje pobiranja in kraje dogodkov (npr. Sežana, Divača, Ljubljana – BTC). Nov dogodek → kraj, začetek, konec, rok prijave, toleranca ure odhoda (privzeto 60 min).</p></div><div class="kb"></div></div></article></section><section class="raz" id="portal"><h2>Portal KVS</h2><p class="rop">Sprememba v repozitoriju PortalKVS, nato objava na lori.</p><article class="kor" data-id="plo"><div class="kg"><label class="kk"><input type="checkbox" data-k="plo"><span class="st">11</span></label><div class="kt"><h3>Ploščica v aplikacije.js</h3><p>Blok dodajte v <code>window.KVS_APLIKACIJE</code> v razdelek Poslovanje; ikono skopirajte iz Sputnik KVS.</p></div><div class="kb"><button type="button" class="kop"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Kopiraj</span></button><a class="gh" href="https://github.com/S56BOT/PortalKVS/blob/main/aplikacije.js" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>aplikacije.js (PortalKVS)</a></div></div><pre class=""><code>  {
+    ime: &quot;Sputnik KVS&quot;,
+    opis: &quot;Prevozi na dogodke družbe: kdo vozi in kdo potrebuje prevoz za odhod in povratek, zunanji prevozniki, samodejna razporeditev in opozorila, da nihče ne ostane brez prevoza.&quot;,
+    url: &quot;https://sputnik.kvs.local&quot;,
+    projekt: &quot;SputnikKVS&quot;,
+    ikona: &quot;ikone/sputnik.svg&quot;,
+    skupina: &quot;Poslovanje&quot;,
+    dodano: &quot;2026-12-11&quot;
+  },
+
+# ikona:
+Copy-Item C:\Projekti\SputnikKVS\src\SputnikKVS.Web\wwwroot\ikona.svg C:\Projekti\PortalKVS\ikone\sputnik.svg</code></pre></article><article class="kor" data-id="vse"><div class="kg"><label class="kk"><input type="checkbox" data-k="vse"><span class="st">12</span></label><div class="kt"><h3>objavi-vse.ps1</h3><p>SputnikKVS dodajte v seznam $Projekti, da se objavlja skupaj z ostalimi.</p></div><div class="kb"><button type="button" class="kop"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Kopiraj</span></button><a class="gh" href="https://github.com/S56BOT/PortalKVS/blob/main/objavi-vse.ps1" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>objavi-vse.ps1 (PortalKVS)</a></div></div><pre class=""><code>$Projekti = @(&#x27;SituacijeKVS&#x27;, &#x27;ArhivKVS&#x27;, &#x27;CrpanjeKVS&#x27;, &#x27;IjsvoKVS&#x27;, &#x27;MnenjaKVS&#x27;, &#x27;DezurstvaKVS&#x27;, &#x27;AktiKVS&#x27;, &#x27;OglasnaDeskaKVS&#x27;, &#x27;SputnikKVS&#x27;, &#x27;PortalKVS&#x27;)</code></pre><p class="op">Če ste medtem dodali še druge aplikacije (AdminKVS, TrznicaKVS), jih v seznamu pustite in dodajte samo SputnikKVS.</p></article><article class="kor" data-id="pobj"><div class="kg"><label class="kk"><input type="checkbox" data-k="pobj"><span class="st">13</span></label><div class="kt"><h3>Objava portala in kasnejše posodobitve</h3><p>Portal prikaže ploščico Sputnik KVS; posodobitev samo Sputnik KVS z objavi.ps1.</p></div><div class="kb"><button type="button" class="kop"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Kopiraj</span></button><a class="gh" href="https://github.com/S56BOT/PortalKVS/blob/main/objavi.ps1" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>objavi.ps1 (PortalKVS)</a></div></div><pre class=""><code>powershell -ExecutionPolicy Bypass -File C:\Projekti\PortalKVS\objavi.ps1
+# kasneje samo Sputnik KVS:
+powershell -ExecutionPolicy Bypass -File C:\Projekti\SputnikKVS\objavi.ps1
+# ali vse aplikacije:
+powershell -ExecutionPolicy Bypass -File C:\Projekti\PortalKVS\objavi-vse.ps1</code></pre></article></section>
+</main>
+<footer>Repozitorij: <a href="https://github.com/S56BOT/SputnikKVS">S56BOT/SputnikKVS</a> (aplikacija, SQL, skripte) in <a href="https://github.com/S56BOT/PortalKVS">S56BOT/PortalKVS</a>. Vrata https 8461, AD skupina KVS\SPUTNIK_Skrbniki, baza SputnikKVS na SQLSRV\KVSSQL, app pool KVS\LORA$. Povezave na GitHub kažejo na vejo main (veljajo po združitvi PR #1).</footer>
+<script>
+{
+  const K = 'namestitev-sputnikkvs-0.1.0';
+  let s = {}; try { s = JSON.parse(localStorage.getItem(K) || '{}'); } catch { }
+  const vse = [...document.querySelectorAll('[data-k]')];
+  const osvezi = () => {
+    let n = 0;
+    vse.forEach(c => { c.checked = !!s[c.dataset.k]; c.closest('.kor').classList.toggle('ok', c.checked); if (c.checked) n++; });
+    document.getElementById('st').textContent = n + '/' + vse.length;
+    document.getElementById('tr').style.width = (n / vse.length * 100) + '%';
+  };
+  vse.forEach(c => c.addEventListener('change', () => { s[c.dataset.k] = c.checked; try { localStorage.setItem(K, JSON.stringify(s)); } catch { } osvezi(); }));
+  document.getElementById('pon').addEventListener('click', () => { s = {}; try { localStorage.removeItem(K); } catch { } osvezi(); });
+  document.querySelectorAll('.kop').forEach(b => b.addEventListener('click', async () => {
+    const c = b.closest('.kor').querySelector('code'), l = b.querySelector('span');
+    let ok = false;
+    try { await navigator.clipboard.writeText(c.textContent); ok = true; } catch {
+      const r = document.createRange(); r.selectNodeContents(c);
+      const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    }
+    l.textContent = ok ? 'Kopirano' : 'Označeno – Ctrl+C'; b.classList.toggle('ja', ok);
+    setTimeout(() => { l.textContent = 'Kopiraj'; b.classList.remove('ja'); }, 1800);
+  }));
+  osvezi();
+}
+</script>
+</body>
+</html>

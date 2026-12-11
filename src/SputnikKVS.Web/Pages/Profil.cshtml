@@ -1,0 +1,18 @@
+@page "/profil"
+@model ProfilModel
+@{ ViewData["Title"] = "Moj profil"; }
+<h1 class="h4">Moj profil</h1>
+<dl class="row" style="max-width: 700px">
+    <dt class="col-sm-3">Račun</dt><dd class="col-sm-9">@Model.Uporabnik.Id</dd>
+    <dt class="col-sm-3">Ime</dt><dd class="col-sm-9">@Model.Uporabnik.FullName</dd>
+    <dt class="col-sm-3">E-pošta</dt><dd class="col-sm-9">@Model.Uporabnik.Email</dd>
+</dl>
+<form method="post" class="d-flex gap-2 align-items-end" style="max-width: 500px">
+    <div class="flex-grow-1">
+        <label asp-for="Telefon" class="form-label">Telefon (vidijo ga voznik in sopotniki)</label>
+        <input asp-for="Telefon" class="form-control" />
+        <span asp-validation-for="Telefon" class="text-danger"></span>
+    </div>
+    <button class="btn btn-primary">Shrani</button>
+</form>
+<p class="form-text">Ime in e-pošta se ob prijavi prepišeta iz AD.</p>

@@ -1,0 +1,25 @@
+/* Videz KVS (PortalKVS/SKUPNO.md) */
+:root { --barva: #1f4e79; --barva-temna: #163a5c; --barva-svetla: #e8f0f8; --kartica: #fff; --rob: #dee2e6; --sivo: #6c757d;
+        --bs-primary: #1f4e79; --bs-primary-rgb: 31, 78, 121; --bs-link-color: #1f4e79; --bs-link-color-rgb: 31, 78, 121; }
+html { font-size: 15px; position: relative; min-height: 100%; }
+body { font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif; margin-bottom: 90px; }
+.glava { background: var(--barva); }
+.btn-primary { --bs-btn-bg: var(--barva); --bs-btn-border-color: var(--barva); --bs-btn-hover-bg: var(--barva-temna); --bs-btn-hover-border-color: var(--barva-temna); --bs-btn-active-bg: var(--barva-temna); }
+.btn-outline-primary { --bs-btn-color: var(--barva); --bs-btn-border-color: var(--barva); --bs-btn-hover-bg: var(--barva); --bs-btn-hover-border-color: var(--barva); }
+.btn:focus-visible, .form-control:focus, .form-select:focus, .form-check-input:focus { box-shadow: 0 0 0 .2rem rgba(31, 78, 121, .35); }
+.noga { position: absolute; bottom: 0; width: 100%; padding: 10px 0; font-size: 12px; color: var(--sivo); border-top: 1px solid var(--rob); background: #fafbfc; }
+.noga .pravno { margin-bottom: 2px; }
+.prijava { max-width: 380px; margin: 40px auto; padding: 28px; background: var(--kartica); border: 1px solid var(--rob); border-radius: 12px; text-align: center; }
+.prijava form { text-align: start; }
+.prijava-oslicek { display: block; margin: 0 auto 12px; }
+
+/* Skupna stran »Ni dostopa« (PortalKVS/SKUPNO.md) */
+.ni-dostopa { display: flex; flex-wrap: wrap; gap: 28px; align-items: center; max-width: 920px; margin: 32px auto; padding: 24px; background: var(--kartica); border: 1px solid var(--rob); border-radius: 12px; }
+.ni-dostopa img { width: 240px; height: auto; flex: none; }
+.ni-dostopa > div { flex: 1 1 320px; min-width: 0; }
+.ni-dostopa h1 { margin-top: 0; color: var(--barva-temna); }
+.ni-dostopa dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 16px 0; }
+.ni-dostopa dt { color: var(--sivo); }
+.ni-dostopa dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.ni-dostopa-povezave { color: var(--sivo); }
+@media (max-width: 600px) { .ni-dostopa { margin: 12px; padding: 16px; } .ni-dostopa img { width: 160px; margin: 0 auto; } }

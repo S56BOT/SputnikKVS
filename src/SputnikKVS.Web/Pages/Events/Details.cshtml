@@ -1,0 +1,321 @@
+@page "{id:int}"
+@model SputnikKVS.Web.Pages.Events.DetailsModel
+@{
+    var ev = Model.O.Event;
+    ViewData["Title"] = ev.Name;
+    var legs = new[] { Leg.Odhod, Leg.Povratek };
+    string Fmt(DateTime d) => d.ToString("ddd d. M. HH:mm");
+}
+
+<div class="d-flex justify-content-between align-items-start mb-2">
+    <div>
+        <h1 class="h3 mb-1">@ev.Name</h1>
+        <div class="text-muted">
+            @ev.Location.Name · @ev.StartTime.ToString("dddd, d. M. yyyy HH:mm") – @Fmt(ev.EndTime)
+            @if (ev.RegistrationDeadline is { } dl)
+            {
+                <span> · prijave do @Fmt(dl)</span>
+            }
+        </div>
+    </div>
+    @if (Model.IsAdmin)
+    {
+        <a asp-page="/Admin/EventEdit" asp-route-id="@ev.Id" class="btn btn-outline-secondary btn-sm">Uredi dogodek</a>
+    }
+</div>
+@if (!string.IsNullOrWhiteSpace(ev.Description))
+{
+    <p style="white-space: pre-line">@ev.Description</p>
+}
+
+@* ---------------- Opozorila ---------------- *@
+@{
+    var critical = Model.O.Warnings.Where(w => w.Severity == Severity.Kriticno).ToList();
+    var other = Model.O.Warnings.Where(w => w.Severity != Severity.Kriticno).ToList();
+}
+@if (critical.Count > 0)
+{
+    <div class="alert alert-danger">
+        <strong>Brez prevoza (@critical.Count):</strong>
+        <ul class="mb-0">
+            @foreach (var w in critical) { <li>@w.Message</li> }
+        </ul>
+    </div>
+}
+else if (Model.O.Participations.Count > 0)
+{
+    <div class="alert alert-success py-2">Vsi prijavljeni imajo urejen prevoz za odhod in povratek.</div>
+}
+@if (other.Count > 0)
+{
+    <details class="mb-3">
+        <summary>Ostala opozorila in obvestila (@other.Count)</summary>
+        <ul class="small mt-2">
+            @foreach (var w in other)
+            {
+                <li class="@(w.Severity == Severity.Opozorilo ? "text-warning-emphasis" : "text-muted")">@w.Message</li>
+            }
+        </ul>
+    </details>
+}
+
+@* ---------------- Moj prevoz ---------------- *@
+@if (Model.Mine is not null)
+{
+    <h2 class="h5 mt-4">Moj prevoz</h2>
+    <div class="row g-3 mb-3">
+        @foreach (var leg in legs)
+        {
+            var mode = Model.Mine.Mode(leg);
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header fw-semibold">@LegText.Title(leg)</div>
+                    <div class="card-body small">
+                        @switch (mode)
+                        {
+                            case TravelMode.Vozim:
+                                var offer = Model.MyOffer(leg)!;
+                                var pax = Model.PassengersOf(offer).ToList();
+                                <p class="mb-1">Vozim: <strong>@DetailsModel.Route(offer)</strong>, odhod @Fmt(offer.Departure).</p>
+                                <p class="mb-1">Zasedenost: @pax.Count / @offer.Seats</p>
+                                @if (pax.Count > 0)
+                                {
+                                    <ul class="mb-0">
+                                        @foreach (var r in pax)
+                                        {
+                                            <li>@DetailsModel.Name(r.User) (@r.User.PhoneNumber): @r.FromLocation.Name → @r.ToLocation.Name</li>
+                                        }
+                                    </ul>
+                                }
+                                break;
+                            case TravelMode.Potrebujem:
+                                var req = Model.MyRequest(leg)!;
+                                <p class="mb-1">Potrebujem: @req.FromLocation.Name → @req.ToLocation.Name</p>
+                                var car = Model.O.Offers.FirstOrDefault(o => o.Id == req.AssignedOfferId);
+                                if (car is null)
+                                {
+                                    <p class="text-danger fw-semibold mb-0">Še nimaš prevoza.</p>
+                                }
+                                else
+                                {
+                                    <p class="mb-1 text-success fw-semibold">Pelje te @car.Label, odhod @Fmt(car.Departure).</p>
+                                    <p class="mb-1">Pot: @DetailsModel.Route(car)</p>
+                                    <p class="mb-1">Kontakt: @(car.IsExternal ? car.ExternalContact : car.Driver?.PhoneNumber)</p>
+                                    var co = Model.PassengersOf(car).Where(r => r.Id != req.Id).ToList();
+                                    if (co.Count > 0)
+                                    {
+                                        <p class="mb-0">Sopotniki: @string.Join(", ", co.Select(r => DetailsModel.Name(r.User)))</p>
+                                    }
+                                }
+                                break;
+                            case TravelMode.Sam:
+                                <p class="mb-0">Prevoz urediš sam.</p>
+                                break;
+                            default:
+                                <p class="text-warning-emphasis mb-0">Še ni opredeljeno.</p>
+                                break;
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@* ---------------- Prijava ---------------- *@
+<h2 class="h5 mt-4">@(Model.Mine is null ? "Prijava na dogodek" : "Spremeni prijavo")</h2>
+@if (!Model.RegistrationOpen)
+{
+    <p class="text-muted">Rok za prijavo je potekel.@(Model.IsAdmin ? " Kot administrator lahko še vedno spreminjaš." : "")</p>
+}
+@if (Model.RegistrationOpen || Model.IsAdmin)
+{
+    <form method="post" asp-page-handler="Save" asp-route-id="@ev.Id" class="card card-body mb-3">
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        <div class="row g-4">
+            <div class="col-md-6">
+                <h3 class="h6">Odhod na dogodek</h3>
+                <partial name="_LegForm" model="new SputnikKVS.Web.Pages.Events.LegFormView(nameof(Model.Outbound), Model.Outbound, Model.Locations)" />
+            </div>
+            <div class="col-md-6">
+                <h3 class="h6">Povratek domov</h3>
+                <partial name="_LegForm" model="new SputnikKVS.Web.Pages.Events.LegFormView(nameof(Model.Return), Model.Return, Model.Locations)" />
+            </div>
+        </div>
+        <div class="mt-3 d-flex gap-2">
+            <button class="btn btn-primary">Shrani</button>
+        </div>
+        <div class="form-text">Odhod in povratek sta neodvisna: lahko se pripelješ z enim voznikom in vrneš z drugim. Manjka kraj? <a asp-page="/Locations/Index">Dodaj ga</a>.</div>
+    </form>
+    @if (Model.Mine is not null)
+    {
+        <form method="post" asp-page-handler="Withdraw" asp-route-id="@ev.Id" onsubmit="return confirm('Se odjavim z dogodka? Tvoji potniki bodo prerazporejeni.');">
+            <button class="btn btn-outline-danger btn-sm">Odjava z dogodka</button>
+        </form>
+    }
+}
+
+@* ---------------- Razporeditev ---------------- *@
+<h2 class="h5 mt-5">Razporeditev</h2>
+@if (Model.IsAdmin)
+{
+    <div class="d-flex gap-2 mb-3">
+        <form method="post" asp-page-handler="Replan" asp-route-id="@ev.Id"><input type="hidden" name="reset" value="false" /><button class="btn btn-sm btn-outline-primary">Posodobi razporeditev</button></form>
+        <form method="post" asp-page-handler="Replan" asp-route-id="@ev.Id" onsubmit="return confirm('Izračunam razporeditev na novo? Nezaklenjeni potniki se lahko premaknejo v druga vozila.');"><input type="hidden" name="reset" value="true" /><button class="btn btn-sm btn-outline-warning">Razporedi na novo</button></form>
+    </div>
+}
+
+@foreach (var leg in legs)
+{
+    var offers = Model.O.OffersFor(leg).ToList();
+    var demand = Model.O.RequestsFor(leg).Count();
+    var unassigned = Model.O.Unassigned(leg).ToList();
+    <h3 class="h6 mt-3">
+        @LegText.Title(leg)
+        <span class="badge bg-secondary">@offers.Count vozil</span>
+        <span class="badge bg-secondary">@Model.O.SeatsOffered(leg) mest</span>
+        <span class="badge bg-secondary">@demand potnikov</span>
+        @if (unassigned.Count > 0)
+        {
+            <span class="badge bg-danger">@unassigned.Count brez prevoza</span>
+        }
+    </h3>
+
+    @if (offers.Count == 0)
+    {
+        <p class="text-muted small">Ni vozil.</p>
+    }
+    <div class="row g-3">
+        @foreach (var o in offers)
+        {
+            var pax = Model.PassengersOf(o).ToList();
+            <div class="col-lg-6">
+                <div class="card h-100 @(o.IsExternal ? "border-info" : "")">
+                    <div class="card-header d-flex justify-content-between small">
+                        <span>
+                            <strong>@(o.IsExternal ? $"Zunanji: {o.ExternalName}" : DetailsModel.Name(o.Driver))</strong>
+                            · @Fmt(o.Departure)
+                            · @(o.IsExternal ? o.ExternalContact : o.Driver?.PhoneNumber)
+                        </span>
+                        <span class="@(pax.Count >= o.Seats ? "text-danger" : "")">@pax.Count / @o.Seats</span>
+                    </div>
+                    <div class="card-body small">
+                        <div class="mb-1">@DetailsModel.Route(o)</div>
+                        @if (!string.IsNullOrWhiteSpace(o.Notes)) { <div class="text-muted mb-1">@o.Notes</div> }
+                        <ul class="list-unstyled mb-0">
+                            @foreach (var r in pax)
+                            {
+                                <li class="d-flex justify-content-between align-items-center gap-2 border-top py-1">
+                                    <span>
+                                        @DetailsModel.Name(r.User) · @r.FromLocation.Name → @r.ToLocation.Name
+                                        @if (r.AssignmentLocked) { <span class="badge bg-dark" title="Ročna razporeditev">ročno</span> }
+                                    </span>
+                                    @if (Model.IsAdmin)
+                                    {
+                                        <partial name="_MoveForm" model="new SputnikKVS.Web.Pages.Events.MoveFormView(ev.Id, r, offers)" />
+                                    }
+                                </li>
+                            }
+                        </ul>
+                        @if (Model.IsAdmin)
+                        {
+                            <form method="post" asp-page-handler="DeleteOffer" asp-route-id="@ev.Id" class="mt-2"
+                                  onsubmit="return confirm('Odstranim vozilo? Potniki bodo prerazporejeni.');">
+                                <input type="hidden" name="offerId" value="@o.Id" />
+                                <button class="btn btn-link btn-sm text-danger p-0">Odstrani vozilo</button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    @if (unassigned.Count > 0)
+    {
+        <div class="card border-danger mt-3">
+            <div class="card-header text-danger small fw-semibold">Brez prevoza – @LegText.Name(leg)</div>
+            <ul class="list-group list-group-flush small">
+                @foreach (var r in unassigned)
+                {
+                    <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
+                        <span>
+                            @DetailsModel.Name(r.User) (@r.User.PhoneNumber) · @r.FromLocation.Name → @r.ToLocation.Name
+                            @if (r.PreferredTime is { } t) { <span class="text-muted">· ob @Fmt(t)</span> }
+                        </span>
+                        @if (Model.IsAdmin)
+                        {
+                            <partial name="_MoveForm" model="new SputnikKVS.Web.Pages.Events.MoveFormView(ev.Id, r, offers)" />
+                        }
+                    </li>
+                }
+            </ul>
+        </div>
+    }
+}
+
+@* ---------------- Zunanji ponudnik ---------------- *@
+@if (Model.IsAdmin)
+{
+    <h2 class="h5 mt-5">Dodaj zunanji prevoz (avtobus, kombi …)</h2>
+    <form method="post" asp-page-handler="AddExternal" asp-route-id="@ev.Id" class="card card-body mb-3">
+        <div class="row g-2 mb-2">
+            <div class="col-md-3">
+                <label class="form-label small mb-0">Smer</label>
+                <select name="External.Leg" class="form-select form-select-sm">
+                    <option value="Odhod">Odhod</option>
+                    <option value="Povratek">Povratek</option>
+                </select>
+            </div>
+            <div class="col-md-5">
+                <label class="form-label small mb-0">Ponudnik</label>
+                <input name="External.Name" class="form-control form-control-sm" required maxlength="200" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small mb-0">Kontakt</label>
+                <input name="External.Contact" class="form-control form-control-sm" maxlength="100" />
+            </div>
+        </div>
+        @{ var extView = new SputnikKVS.Web.Pages.Events.LegFormView("External.Route", Model.External.Route, Model.Locations, External: true); }
+        <partial name="_LegForm" model="extView" />
+        <div class="mt-2"><button class="btn btn-sm btn-primary">Dodaj zunanji prevoz</button></div>
+        <div class="form-text">Za povratek izberi začetek v kraju dogodka. Isti ponudnik v obeh smereh naj ima enako ime, da imajo potniki prednost pri istem vozilu.</div>
+    </form>
+}
+
+@* ---------------- Udeleženci ---------------- *@
+<h2 class="h5 mt-5">Udeleženci (@Model.O.Participations.Count)</h2>
+<table class="table table-sm small">
+    <thead><tr><th>Ime</th><th>Telefon</th><th>Odhod</th><th>Povratek</th></tr></thead>
+    <tbody>
+        @foreach (var p in Model.O.Participations)
+        {
+            <tr>
+                <td>@DetailsModel.Name(p.User)</td>
+                <td>@p.User.PhoneNumber</td>
+                @foreach (var leg in legs)
+                {
+                    var m = p.Mode(leg);
+                    <td class="@(m == TravelMode.Neopredeljeno ? "text-danger" : "")">@m.ToString().ToLower()</td>
+                }
+            </tr>
+        }
+    </tbody>
+</table>
+
+@section Scripts {
+    <script>
+        // Prikaži samo polja za izbran način prevoza.
+        document.querySelectorAll('.leg-form').forEach(form => {
+            const update = () => {
+                const checked = form.querySelector('.mode-radio:checked');
+                const mode = checked ? checked.value : 'Vozim';
+                form.querySelectorAll('.mode-section').forEach(s => {
+                    s.style.display = s.dataset.mode.split(' ').includes(mode) ? '' : 'none';
+                });
+            };
+            form.querySelectorAll('.mode-radio').forEach(r => r.addEventListener('change', update));
+            update();
+        });
+    </script>
+}
