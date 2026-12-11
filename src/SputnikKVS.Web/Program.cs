@@ -61,7 +61,15 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    db.Database.EnsureCreated();
+    // SQL Server: shema prek EF migracij (mapa Migrations). SQLite (razvoj): shema iz modela.
+    // Database:AutoMigrate=false: shemo namesti skrbnik z deploy/sql/01_shema.sql, aplikacija ima samo pravice branja/pisanja.
+    if (db.Database.IsSqlServer())
+    {
+        if (builder.Configuration.GetValue("Database:AutoMigrate", false))
+            db.Database.Migrate();
+    }
+    else
+        db.Database.EnsureCreated();
     var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
     if (!await roles.RoleExistsAsync(Roles.Admin))
         await roles.CreateAsync(new IdentityRole(Roles.Admin));

@@ -36,7 +36,7 @@ Najprej se razporedi odhod, nato povratek (s prednostjo za istega voznika).
 ## Tehnologija
 
 - .NET 10 (LTS), ASP.NET Core Razor Pages, ASP.NET Core Identity
-- EF Core 10: SQLite (privzeto) ali SQL Server
+- EF Core 10: SQL Server (produkcija, migracije) ali SQLite (razvoj)
 - Bootstrap 5
 
 ## Zagon
@@ -53,20 +53,22 @@ Testi:
 dotnet test
 ```
 
-## Nastavitve (`appsettings.json`)
+## Namestitev (SQL Server SQLSRV\KVSSQL + IIS)
 
-```json
-"Database": { "Provider": "Sqlite" },          // ali "SqlServer"
-"ConnectionStrings": { "Default": "Data Source=sputnikkvs.db" }
-```
+Privzeta produkcijska baza je `SputnikKVS` na `SQLSRV\KVSSQL` (Windows avtentikacija). Za razvoj `appsettings.Development.json` uporablja SQLite.
 
-Za SQL Server npr.: `"Server=SQL01;Database=SputnikKVS;Trusted_Connection=True;TrustServerCertificate=True"`.
+| Datoteka | Kje | Namen |
+|---|---|---|
+| `deploy/sql/00_baza.sql` | SSMS, sysadmin | ustvari bazo |
+| `deploy/sql/01_shema.sql` | SSMS, sysadmin | shema (EF migracije, idempotentno) |
+| `deploy/sql/02_pravice.sql` | SSMS, sysadmin | login za računalniški račun spletnega strežnika, db_datareader + db_datawriter |
+| `deploy/iis/namesti_iis.ps1` | PowerShell (admin) na spletnem strežniku | aplikacijski bazen in spletno mesto |
+| `deploy/iis/objavi.ps1` | PowerShell z .NET 10 SDK | build + kopiranje nove verzije |
 
-Za IIS: `dotnet publish src/SputnikKVS.Web -c Release -o publish`, na strežniku mora biti nameščen *ASP.NET Core 10 Hosting Bundle*. Identiteta aplikacijskega bazena mora imeti pravico pisanja v mapo z bazo SQLite oziroma dostop do SQL Server baze.
+Aplikacija na SQL Serverju sama ne spreminja sheme (`Database:AutoMigrate=false`). Ob novi migraciji: `dotnet ef migrations script --idempotent -o deploy/sql/01_shema.sql` in ponovno zaženi skripto.
 
 ## Omejitve trenutne verzije
 
-- Shema baze se ustvari ob prvem zagonu (`EnsureCreated`); EF migracije še niso uvedene, zato sprememba modela zahteva novo bazo.
 - Ni e-poštnih obvestil (npr. ob spremembi razporeditve).
 - Prijava je z lokalnimi računi (e-pošta + geslo), ne z AD/Windows prijavo.
 - Kraji so seznam imen brez koordinat: »na poti« pomeni, da je kraj vpisan med postanki vozila.
